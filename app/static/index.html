@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LeadPulse Studio — New Businesses (Last 6 Months) Across All Categories</title>
+<style>
+  :root {
+    --bg: #060a13;
+    --panel: rgba(15, 23, 42, 0.8);
+    --panel-solid: #0f172a;
+    --border: rgba(148, 163, 184, 0.15);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --emerald: #10b981;
+    --cyan: #06b6d4;
+    --amber: #f59e0b;
+    --violet: #8b5cf6;
+    --rose: #f43f5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    background:
+      radial-gradient(circle at 10% 5%, rgba(16, 185, 129, 0.14), transparent 34%),
+      radial-gradient(circle at 90% 8%, rgba(6, 182, 212, 0.14), transparent 35%),
+      radial-gradient(circle at 50% 95%, rgba(139, 92, 246, 0.12), transparent 40%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .bg-grid {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image:
+      linear-gradient(rgba(148,163,184,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148,163,184,0.035) 1px, transparent 1px);
+    background-size: 42px 42px;
+  }
+  .shell { position: relative; z-index: 1; max-width: 1420px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes radarSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes pulseRing { 0% { transform: scale(0.8); opacity: 0.9; } 75% { transform: scale(2.3); opacity: 0; } 100% { opacity: 0; } }
+  @keyframes growBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+  /* Header */
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 22px; animation: fadeUp 0.5s ease;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-icon {
+    width: 48px; height: 48px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    display: grid; place-items: center; font-weight: 900; font-size: 1.15rem; color: #041016;
+    box-shadow: 0 0 28px rgba(16, 185, 129, 0.35);
+  }
+  .brand h1 {
+    font-size: 1.55rem; font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #fff, #99f6e4, #38bdf8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .brand p { color: var(--muted); font-size: 0.86rem; margin-top: 2px; }
+
+  .top-actions { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+  .btn {
+    border: 1px solid var(--border); background: rgba(30, 41, 59, 0.72); color: var(--text);
+    padding: 9px 14px; border-radius: 11px; font-size: 0.85rem; font-weight: 600;
+    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 7px;
+    transition: all 0.2s ease; backdrop-filter: blur(10px);
+  }
+  .btn:hover { transform: translateY(-1px); border-color: rgba(56,189,248,0.5); background: rgba(30,41,59,0.95); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--emerald), var(--cyan)); color: #041016;
+    border: none; box-shadow: 0 6px 24px rgba(16, 185, 129, 0.28);
+  }
+  .btn-primary:hover { filter: brightness(1.07); }
+  .btn-danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
+  select.lookback {
+    background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); color: #34d399;
+    padding: 9px 12px; border-radius: 11px; font-weight: 700; font-size: 0.85rem; cursor: pointer;
+  }
+
+  /* Glass Panels */
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+    padding: 20px; backdrop-filter: blur(16px); margin-bottom: 20px;
+    animation: fadeUp 0.55s ease both;
+  }
+  .panel-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 14px;
+  }
+  .panel-title { font-size: 1rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .chip-badge {
+    font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; font-weight: 700;
+    background: rgba(6, 182, 212, 0.15); color: #67e8f9;
+  }
+
+  /* Scanner Studio */
+  .cat-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 9px; margin-bottom: 16px;
+  }
+  .cat-chip {
+    display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: rgba(7, 11, 20, 0.65);
+    color: var(--muted); font-size: 0.84rem; font-weight: 600; cursor: pointer;
+    transition: all 0.18s ease; user-select: none;
+  }
+  .cat-chip:hover { border-color: rgba(56, 189, 248, 0.45); color: var(--text); }
+  .cat-chip.selected {
+    background: linear-gradient(135deg, rgba(16,185,129,0.2), rgba(6,182,212,0.18));
+    border-color: var(--emerald); color: #fff; box-shadow: 0 0 18px rgba(16,185,129,0.18);
+  }
+
+  .scanner-row {
+    display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 14px;
+  }
+  @media (max-width: 960px) { .scanner-row { grid-template-columns: 1fr; } }
+  .field-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; margin-bottom: 7px; display: block; }
+  .loc-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+  .loc-chip {
+    padding: 5px 10px; border-radius: 999px; font-size: 0.79rem; font-weight: 600;
+    border: 1px solid var(--border); background: rgba(15, 23, 42, 0.8); color: var(--muted);
+    cursor: pointer; transition: all 0.18s;
+  }
+  .loc-chip.selected { background: rgba(6,182,212,0.2); border-color: var(--cyan); color: #fff; }
+  input.text-in, textarea.text-in {
+    width: 100%; background: rgba(6, 10, 19, 0.85); border: 1px solid var(--border);
+    color: var(--text); padding: 9px 12px; border-radius: 10px; font-size: 0.85rem; outline: none;
+  }
+  input.text-in:focus, textarea.text-in:focus { border-color: var(--cyan); }
+
+  .scanner-footer {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px;
+    padding-top: 12px; border-top: 1px solid var(--border);
+  }
+  .toggles { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: 0.84rem; color: #cbd5e1; }
+  .toggles label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+
+  /* Live Radar Progress Banner */
+  .radar-banner {
+    display: none; align-items: center; gap: 18px; padding: 16px; margin-top: 16px;
+    border-radius: 14px; background: rgba(6, 182, 212, 0.09); border: 1px solid rgba(16, 185, 129, 0.38);
+  }
+  .radar-banner.active { display: flex; flex-wrap: wrap; animation: fadeUp 0.3s ease; }
+  .radar-dish {
+    width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(16,185,129,0.45);
+    position: relative; flex-shrink: 0; overflow: hidden; background: rgba(16,185,129,0.08);
+  }
+  .radar-sweep {
+    position: absolute; inset: 0;
+    background: conic-gradient(from 0deg, rgba(16,185,129,0.65), transparent 95deg);
+    animation: radarSpin 1.6s linear infinite;
+  }
+  .radar-log {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.77rem;
+    color: #99f6e4; margin-top: 6px; max-height: 54px; overflow-y: auto;
+  }
+  .progress-track { height: 7px; border-radius: 999px; background: rgba(148,163,184,0.18); overflow: hidden; margin-top: 7px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--emerald), var(--cyan)); transition: width 0.35s ease; }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 15px; margin-bottom: 20px; }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 17px;
+    padding: 18px 20px; position: relative; overflow: hidden; transition: transform 0.22s ease;
+  }
+  .kpi:hover { transform: translateY(-3px); border-color: rgba(56,189,248,0.4); }
+  .kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent, var(--cyan)); }
+  .kpi-lbl { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; }
+  .kpi-num { font-size: 2.1rem; font-weight: 800; margin: 5px 0 2px; letter-spacing: -0.03em; }
+  .kpi-sub { font-size: 0.8rem; color: var(--muted); }
+
+  /* Visual Analytics Row */
+  .viz-grid { display: grid; grid-template-columns: 1.25fr 1fr 1.1fr; gap: 16px; margin-bottom: 20px; }
+  @media (max-width: 1080px) { .viz-grid { grid-template-columns: 1fr; } }
+  .bar-row { margin-bottom: 10px; cursor: pointer; }
+  .bar-row:hover .bar-label { color: #38bdf8; }
+  .bar-meta { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 4px; }
+  .bar-track { height: 9px; border-radius: 999px; background: rgba(148,163,184,0.12); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; transform-origin: left; animation: growBar 0.7s ease both; }
+
+  .donut-wrap { display: flex; align-items: center; gap: 18px; justify-content: center; flex-wrap: wrap; }
+  .legend { display: flex; flex-direction: column; gap: 9px; flex: 1; min-width: 145px; font-size: 0.83rem; }
+  .legend-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 7px; }
+
+  .geo-box {
+    position: relative; width: 100%; height: 225px; border-radius: 14px;
+    background: radial-gradient(circle at center, rgba(16,185,129,0.09), rgba(6,10,19,0.9));
+    border: 1px solid rgba(148,163,184,0.13); overflow: hidden;
+  }
+  .geo-pin {
+    position: absolute; width: 10px; height: 10px; border-radius: 50%;
+    transform: translate(-50%, -50%); cursor: pointer; transition: transform 0.18s;
+  }
+  .geo-pin:hover { transform: translate(-50%, -50%) scale(1.8); z-index: 9; }
+  .geo-pin.new::after {
+    content: ""; position: absolute; inset: -4px; border-radius: 50%;
+    border: 2px solid var(--emerald); animation: pulseRing 2.1s infinite;
+  }
+  .geo-tip {
+    position: absolute; bottom: 8px; left: 8px; right: 8px;
+    background: rgba(6,10,19,0.92); border: 1px solid var(--border);
+    padding: 7px 11px; border-radius: 9px; font-size: 0.78rem; color: #e2e8f0;
+  }
+
+  /* Toolbar & Explorer */
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .pills { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pill {
+    border: 1px solid var(--border); background: rgba(15,23,42,0.72); color: var(--muted);
+    padding: 7px 12px; border-radius: 999px; font-size: 0.81rem; font-weight: 600;
+    cursor: pointer; transition: all 0.18s;
+  }
+  .pill.active {
+    background: linear-gradient(135deg, rgba(16,185,129,0.22), rgba(6,182,212,0.22));
+    color: #fff; border-color: var(--emerald);
+  }
+  .right-ctrl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(335px, 1fr)); gap: 15px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 17px; padding: 17px;
+    display: flex; flex-direction: column; gap: 10px; transition: all 0.22s ease;
+    animation: fadeUp 0.4s ease both;
+  }
+  .card:hover { transform: translateY(-4px); border-color: rgba(6,182,212,0.45); box-shadow: 0 12px 32px rgba(0,0,0,0.35); }
+  .card.is-new { border-left: 3px solid var(--emerald); }
+  .card.is-hot { border-left: 3px solid var(--amber); }
+  .badge { font-size: 0.71rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; display: inline-flex; }
+  .b-new { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.35); }
+  .b-hot { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.35); }
+  .b-email { background: rgba(6,182,212,0.16); color: #38bdf8; border: 1px solid rgba(6,182,212,0.35); }
+  .b-est { background: rgba(148,163,184,0.12); color: #94a3b8; }
+
+  .card-info { font-size: 0.83rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 4px; }
+  .card-info a { color: #38bdf8; text-decoration: none; word-break: break-all; }
+  .card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+  .act {
+    font-size: 0.76rem; font-weight: 600; padding: 5px 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: rgba(7,11,20,0.85); color: #e2e8f0;
+    cursor: pointer; text-decoration: none; transition: all 0.16s;
+  }
+  .act:hover { border-color: var(--cyan); color: #fff; }
+  .act-wa { border-color: rgba(16,185,129,0.45); color: #34d399; }
+
+  /* Table View */
+  .table-wrap { overflow-x: auto; border-radius: 16px; border: 1px solid var(--border); background: var(--panel); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid rgba(148,163,184,0.1); }
+  th { background: rgba(15,23,42,0.95); color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; position: sticky; top: 0; }
+  tr:hover td { background: rgba(30,41,59,0.45); }
+
+  /* Export Dropdown / Bar */
+  .export-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 12px 16px; border-radius: 14px; margin-bottom: 20px;
+    background: linear-gradient(90deg, rgba(16,185,129,0.1), rgba(6,182,212,0.08), rgba(139,92,246,0.1));
+    border: 1px solid rgba(56,189,248,0.22);
+  }
+
+  /* Showcase Modal */
+  .modal {
+    position: fixed; inset: 0; z-index: 100; display: none; place-items: center;
+    background: rgba(4,7,14,0.92); backdrop-filter: blur(18px); padding: 20px;
+  }
+  .modal.open { display: grid; }
+  .stage {
+    width: min(740px, 100%); background: linear-gradient(155deg, #0f172a, #080d1a);
+    border: 1px solid rgba(56,189,248,0.4); border-radius: 24px; padding: 30px;
+    box-shadow: 0 24px 80px rgba(6,182,212,0.22);
+  }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; z-index: 200;
+    background: #0f172a; border: 1px solid var(--emerald); color: #fff;
+    padding: 10px 16px; border-radius: 12px; font-size: 0.84rem; font-weight: 600;
+    opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.22s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="shell">
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">LP</div>
+      <div>
+        <h1>LeadPulse Studio</h1>
+        <p>Discover businesses newer than 6 months across all categories &bull; Visual &amp; Excel exports</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <select class="lookback" id="monthsSelect" title="Freshness lookback window">
+        <option value="3">Last 3 Months</option>
+        <option value="6" selected>Last 6 Months</option>
+        <option value="12">Last 12 Months</option>
+      </select>
+      <button class="btn btn-primary" onclick="openShowcase()">&#9654; Animated Showcase</button>
+      <button class="btn" onclick="toggleScanner()">&#128225; Scanner Controls</button>
+    </div>
+  </header>
+
+  <!-- One-Click Export Center -->
+  <section class="export-bar">
+    <strong style="font-size:0.86rem; color:#99f6e4; margin-right:6px;">Exports:</strong>
+    <a class="btn btn-primary" id="btnVisualOpen" href="/api/export/visual?months=6" target="_blank">&#10024; Open Animated Visual Report</a>
+    <a class="btn" id="btnVisualDownload" href="/api/export/visual?months=6&download=1">&#11015; Download Visual HTML</a>
+    <a class="btn" id="btnExcel" href="/api/export/excel?months=6">&#128202; Download Excel (.xlsx + Charts)</a>
+    <a class="btn" id="btnCsvNew" href="/api/export/csv/new?months=6">&#128196; New &le;6m CSV</a>
+    <a class="btn" id="btnCsvEmail" href="/api/export/csv/email?months=6">&#9993; Has Email CSV</a>
+    <a class="btn" id="btnCsvPhone" href="/api/export/csv/phone?months=6">&#128222; Phone/No-Web CSV</a>
+  </section>
+
+  <!-- Multi-Category Scanner Panel -->
+  <section class="panel" id="scannerPanel">
+    <div class="panel-header">
+      <div class="panel-title">&#128225; Multi-Category New Business Scanner <span class="chip-badge" id="queryEstimate">0 queries queued</span></div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="selectAllCategories(true)">Select All 12 Categories</button>
+        <button class="btn" onclick="selectAllCategories(false)">Clear</button>
+      </div>
+    </div>
+
+    <div class="cat-grid" id="catGrid"></div>
+
+    <div class="scanner-row">
+      <div>
+        <span class="field-label">Target Districts / Cities (click to toggle or type new ones)</span>
+        <div class="loc-chips" id="locChips"></div>
+        <div style="display:flex; gap:8px;">
+          <input class="text-in" id="newLocInput" placeholder="Add city or neighborhood (e.g. Alexandria Egypt, Dubai Marina)..." />
+          <button class="btn" onclick="addLocation()">+ Add</button>
+        </div>
+      </div>
+      <div>
+        <span class="field-label">Custom Extra Queries (optional, one per line)</span>
+        <textarea class="text-in" id="customQueries" rows="3" placeholder="e.g. pilates studio New Cairo&#10;coffee roastery Maadi Cairo"></textarea>
+      </div>
+    </div>
+
+    <div class="scanner-footer">
+      <div class="toggles">
+        <label><input type="checkbox" id="optEmail" checked /> Extract Website Emails</label>
+        <label><input type="checkbox" id="optExtraReviews" checked /> Deep Freshness Check (extra reviews)</label>
+        <label>Depth:
+          <select class="text-in" id="optDepth" style="width:auto; padding:5px 8px;">
+            <option value="1">1 (~20/query, fast)</option>
+            <option value="2" selected>2 (~35/query)</option>
+            <option value="3">3 (~55/query)</option>
+            <option value="5">5 (~100/query)</option>
+          </select>
+        </label>
+        <label>Sub-niches/cat:
+          <select class="text-in" id="optTermsPerCat" style="width:auto; padding:5px 8px;">
+            <option value="1" selected>1 (fast sweep)</option>
+            <option value="2">2 (deeper)</option>
+            <option value="3">3 (full)</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-primary" id="startScanBtn" onclick="startScan()">&#9889; Launch Live Scan</button>
+        <button class="btn btn-danger" id="stopScanBtn" style="display:none" onclick="stopScan()">&#9632; Stop Scan</button>
+      </div>
+    </div>
+
+    <div class="radar-banner" id="radarBanner">
+      <div class="radar-dish"><div class="radar-sweep"></div></div>
+      <div style="flex:1; min-width:240px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <strong id="radarTitle">Scanning Google Maps...</strong>
+          <span class="chip-badge" id="radarCounter">0 / 0</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="radarFill" style="width:0%"></div></div>
+        <div class="radar-log" id="radarLog">Initializing headless browser...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Animated KPI Strip -->
+  <section class="kpi-grid" id="kpiGrid"></section>
+
+  <!-- Visual Charts Row -->
+  <section class="viz-grid">
+    <div class="panel" style="margin-bottom:0">
+      <div class="panel-header" style="margin-bottom:12px;">
+        <div class="panel-title">Categories Breakdown <span class="chip-badge">Click to filter</span></div>
+      </div>
+      <div id="catBars"></div>
+    </div>
+    <div class="panel" style="margin-bottom:0">
+      <div class="panel-header" style="margin-bottom:12px;">
+        <div class="panel-title">Outreach Segments <span class="chip-badge">Live</span></div>
+      </div>
+      <div class="donut-wrap" id="donutWrap"></div>
+    </div>
+    <div class="panel" style="margin-bottom:0">
+      <div class="panel-header" style="margin-bottom:12px;">
+        <div class="panel-title">Geo Radar Map <span class="chip-badge">Pulsing = New</span></div>
+      </div>
+      <div class="geo-box" id="geoBox">
+        <div class="geo-tip" id="geoTip">Hover any pin to inspect a business</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Explorer -->
+  <section class="panel" style="margin-top:20px;">
+    <div class="toolbar">
+      <div class="pills" id="filterPills">
+        <button class="pill active" data-filter="all">All Businesses</button>
+        <button class="pill" data-filter="new">&#10024; New Last <span class="m-lbl">6</span>m</button>
+        <button class="pill" data-filter="confirmed">&#9989; Confirmed / Brand New</button>
+        <button class="pill" data-filter="email">&#9993; Has Email</button>
+        <button class="pill" data-filter="hot">&#128293; Phone Only / No Website</button>
+      </div>
+      <div class="right-ctrl">
+        <select class="text-in" id="catFilter" style="width:auto"><option value="">All Categories</option></select>
+        <input class="text-in" id="searchInput" style="width:230px" type="search" placeholder="Search name, email, phone..." />
+        <button class="btn" id="viewToggleBtn" onclick="toggleViewMode()">Table View</button>
+      </div>
+    </div>
+
+    <div id="cardsContainer" class="cards-grid"></div>
+    <div id="tableContainer" class="table-wrap" style="display:none"></div>
+  </section>
+</div>
+
+<!-- Animated Showcase Modal -->
+<div class="modal" id="showcaseModal">
+  <div class="stage">
+    <div class="progress-track" style="margin-bottom:20px;"><div class="progress-fill" id="scBar" style="width:0%"></div></div>
+    <div id="scBody"></div>
+    <div style="display:flex; justify-content:space-between; margin-top:24px;">
+      <div style="display:flex; gap:8px;">
+        <button class="btn" onclick="stepSc(-1)">&#8592; Prev</button>
+        <button class="btn" id="scPauseBtn" onclick="toggleScPause()">Pause</button>
+        <button class="btn" onclick="stepSc(1)">Next &#8594;</button>
+      </div>
+      <button class="btn" onclick="closeShowcase()">Close &#10005;</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let CATALOG = [];
+let LOCATIONS = [];
+let selectedCats = new Set(["healthcare", "real_estate", "food", "fitness"]);
+let selectedLocs = new Set(["Maadi Cairo"]);
+let LEADS = [];
+let activeFilter = "all";
+let activeCat = "";
+let searchTerm = "";
+let viewMode = "cards";
+let lookbackMonths = 6;
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => el.classList.remove("show"), 2300);
+}
+function copyVal(v, label) {
+  navigator.clipboard?.writeText(v).then(() => toast("Copied " + label + ": " + v));
+}
+function toggleScanner() {
+  const p = document.getElementById("scannerPanel");
+  p.style.display = p.style.display === "none" ? "" : "none";
+}
+function updateExportLinks() {
+  const m = lookbackMonths;
+  document.getElementById("btnVisualOpen").href = `/api/export/visual?months=${m}`;
+  document.getElementById("btnVisualDownload").href = `/api/export/visual?months=${m}&download=1`;
+  document.getElementById("btnExcel").href = `/api/export/excel?months=${m}`;
+  document.getElementById("btnCsvNew").href = `/api/export/csv/new?months=${m}`;
+  document.getElementById("btnCsvEmail").href = `/api/export/csv/email?months=${m}`;
+  document.getElementById("btnCsvPhone").href = `/api/export/csv/phone?months=${m}`;
+  document.querySelectorAll(".m-lbl").forEach(el => el.textContent = m);
+}
+
+async function initCatalog() {
+  const res = await fetch("/api/categories");
+  const data = await res.json();
+  CATALOG = data.categories;
+  LOCATIONS = data.default_locations;
+  renderScannerSelectors();
+}
+
+function renderScannerSelectors() {
+  const grid = document.getElementById("catGrid");
+  grid.innerHTML = CATALOG.map(c => `
+    <div class="cat-chip ${selectedCats.has(c.id) ? 'selected' : ''}" onclick="toggleCat('${c.id}')">
+      <span>${c.icon}</span><span>${esc(c.name)}</span>
+    </div>
+  `).join("");
+
+  const locs = document.getElementById("locChips");
+  locs.innerHTML = LOCATIONS.map(l => `
+    <span class="loc-chip ${selectedLocs.has(l) ? 'selected' : ''}" onclick="toggleLoc('${esc(l)}')">${esc(l)}</span>
+  `).join("");
+
+  const terms = Number(document.getElementById("optTermsPerCat").value || 1);
+  const custom = document.getElementById("customQueries").value.split("\n").filter(x => x.trim()).length;
+  const total = selectedCats.size * selectedLocs.size * terms + custom;
+  document.getElementById("queryEstimate").textContent = total + " queries queued";
+}
+function toggleCat(id) {
+  selectedCats.has(id) ? selectedCats.delete(id) : selectedCats.add(id);
+  renderScannerSelectors();
+}
+function selectAllCategories(all) {
+  selectedCats = all ? new Set(CATALOG.map(c => c.id)) : new Set();
+  renderScannerSelectors();
+}
+function toggleLoc(loc) {
+  selectedLocs.has(loc) ? selectedLocs.delete(loc) : selectedLocs.add(loc);
+  renderScannerSelectors();
+}
+function addLocation() {
+  const inp = document.getElementById("newLocInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!LOCATIONS.includes(val)) LOCATIONS.push(val);
+  selectedLocs.add(val);
+  inp.value = "";
+  renderScannerSelectors();
+}
+
+async function startScan() {
+  const custom = document.getElementById("customQueries").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const payload = {
+    categories: Array.from(selectedCats),
+    locations: Array.from(selectedLocs),
+    custom_queries: custom,
+    terms_per_category: Number(document.getElementById("optTermsPerCat").value),
+    depth: Number(document.getElementById("optDepth").value),
+    months: lookbackMonths,
+    extract_emails: document.getElementById("optEmail").checked,
+    extra_reviews: document.getElementById("optExtraReviews").checked,
+  };
+  const res = await fetch("/api/scan/start", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  toast(data.message);
+  if (data.ok) setScanUI(data.status);
+}
+
+async function stopScan() {
+  await fetch("/api/scan/stop", { method: "POST" });
+  toast("Stopping scan...");
+}
+
+function setScanUI(st) {
+  const running = Boolean(st && st.running);
+  document.getElementById("startScanBtn").style.display = running ? "none" : "";
+  document.getElementById("stopScanBtn").style.display = running ? "" : "none";
+  document.getElementById("radarBanner").classList.toggle("active", running);
+  if (running) {
+    const pct = st.total_queries ? Math.round((st.completed_queries / st.total_queries) * 100) : 0;
+    document.getElementById("radarTitle").textContent = "Scanning: " + (st.current_query || "...");
+    document.getElementById("radarCounter").textContent = `${st.completed_queries} / ${st.total_queries} (+${st.added_this_run} new)`;
+    document.getElementById("radarFill").style.width = Math.max(pct, 5) + "%";
+  }
+}
+
+function connectSSE() {
+  const es = new EventSource("/api/scan/stream");
+  es.addEventListener("status", e => setScanUI(JSON.parse(e.data)));
+  es.addEventListener("log", e => {
+    const msg = JSON.parse(e.data).message;
+    const box = document.getElementById("radarLog");
+    box.textContent = msg + "\n" + box.textContent;
+  });
+  es.addEventListener("progress", e => {
+    const d = JSON.parse(e.data);
+    setScanUI(d.status);
+    loadLeads();
+  });
+  es.addEventListener("done", e => {
+    setScanUI(JSON.parse(e.data));
+    toast("Scan finished! Excel & Animated Visual Report updated.");
+    loadLeads();
+  });
+}
+
+function animateNum(el, target) {
+  const startVal = Number(el.dataset.prev || 0);
+  el.dataset.prev = target;
+  const start = performance.now();
+  function tick(now) {
+    const p = Math.min((now - start) / 650, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(startVal + (target - startVal) * eased).toLocaleString();
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+}
+
+async function loadLeads() {
+  const res = await fetch(`/api/leads?months=${lookbackMonths}`);
+  const data = await res.json();
+  LEADS = data.leads || [];
+  setScanUI(data.scan_status);
+  renderKPIs(data);
+  renderAnalytics();
+  renderExplorer();
+}
+
+function renderKPIs(data) {
+  const cats = new Set(LEADS.map(l => l.category_group)).size;
+  const pctNew = data.total ? Math.round((data.new_count / data.total) * 100) : 0;
+  const items = [
+    { lbl: "Total Businesses", val: data.total, sub: "Deduplicated across all runs", accent: "#06b6d4" },
+    { lbl: `New Last ${lookbackMonths} Months`, val: data.new_count, sub: `${pctNew}% confirmed / likely / brand new`, accent: "#10b981" },
+    { lbl: "Has Email", val: data.email_count, sub: "Ready for cold email outreach", accent: "#8b5cf6" },
+    { lbl: "No Website (Hot)", val: data.hot_no_website, sub: "Phone/WhatsApp software leads", accent: "#f59e0b" },
+    { lbl: "Categories Covered", val: cats, sub: "Industry verticals tracked", accent: "#ec4899" },
+  ];
+  const grid = document.getElementById("kpiGrid");
+  grid.innerHTML = items.map(it => `
+    <div class="kpi" style="--accent:${it.accent}">
+      <div class="kpi-lbl">${it.lbl}</div>
+      <div class="kpi-num" data-target="${it.val}">0</div>
+      <div class="kpi-sub">${it.sub}</div>
+    </div>
+  `).join("");
+  grid.querySelectorAll(".kpi-num").forEach(el => animateNum(el, Number(el.dataset.target)));
+}
+
+function renderAnalytics() {
+  const palette = ["#10b981", "#06b6d4", "#8b5cf6", "#f59e0b", "#ec4899", "#3b82f6", "#14b8a6"];
+  const map = {};
+  LEADS.forEach(l => {
+    const g = l.category_group || "Other Local Business";
+    map[g] = map[g] || { total: 0, n: 0 };
+    map[g].total++;
+    if (l.is_new_6m) map[g].n++;
+  });
+  const sorted = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+  const maxC = Math.max(...sorted.map(x => x[1].total), 1);
+
+  document.getElementById("catBars").innerHTML = sorted.slice(0, 7).map(([name, st], i) => {
+    const pct = Math.max(8, Math.round((st.total / maxC) * 100));
+    return `
+      <div class="bar-row" onclick="filterByCategory('${esc(name)}')">
+        <div class="bar-meta">
+          <span class="bar-label">${esc(name)}</span>
+          <span style="color:#94a3b8"><strong style="color:#fff">${st.total}</strong> &bull; <span style="color:#34d399">${st.n} new</span></span>
+        </div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${pct}%; background:linear-gradient(90deg, ${palette[i % palette.length]}, #38bdf8)"></div>
+        </div>
+      </div>
+    `;
+  }).join("") || '<div style="color:#94a3b8">Run a scan to see categories</div>';
+
+  // Category select
+  const sel = document.getElementById("catFilter");
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">All Categories</option>' + sorted.map(([n, st]) =>
+    `<option value="${esc(n)}">${esc(n)} (${st.total})</option>`
+  ).join("");
+  sel.value = prev;
+
+  // Donut
+  const emailCnt = LEADS.filter(l => (l.emails_list || []).length > 0).length;
+  const hotCnt = LEADS.filter(l => (l.emails_list || []).length === 0 && l.phone && !l.website).length;
+  const pwCnt = LEADS.filter(l => (l.emails_list || []).length === 0 && l.phone && l.website).length;
+  const segs = [
+    { label: "Has Email", val: emailCnt, color: "#06b6d4" },
+    { label: "No Website (Hot)", val: hotCnt, color: "#f59e0b" },
+    { label: "Phone / Web No Email", val: pwCnt, color: "#10b981" },
+  ].filter(s => s.val > 0);
+  const total = Math.max(LEADS.length, 1);
+  const r = 56, circ = 2 * Math.PI * r;
+  let off = 0;
+  const arcs = segs.map(s => {
+    const len = (s.val / total) * circ;
+    const html = `<circle cx="75" cy="75" r="${r}" fill="none" stroke="${s.color}" stroke-width="18" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-off}" />`;
+    off += len;
+    return html;
+  }).join("");
+  document.getElementById("donutWrap").innerHTML = `
+    <svg width="150" height="150" viewBox="0 0 150 150" style="transform:rotate(-90deg)">
+      <circle cx="75" cy="75" r="${r}" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="18" />
+      ${arcs}
+    </svg>
+    <div class="legend">
+      ${segs.map(s => `<div class="legend-row"><span><span class="dot" style="background:${s.color}"></span>${s.label}</span><strong>${s.val}</strong></div>`).join("")}
+    </div>
+  `;
+
+  // Geo radar pins
+  const geoBox = document.getElementById("geoBox");
+  geoBox.querySelectorAll(".geo-pin").forEach(p => p.remove());
+  const tip = document.getElementById("geoTip");
+  const geo = LEADS.filter(l => typeof l.latitude === "number" && typeof l.longitude === "number");
+  if (geo.length) {
+    const lats = geo.map(l => l.latitude), lngs = geo.map(l => l.longitude);
+    const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+    const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+    const sLat = Math.max(maxLat - minLat, 0.01), sLng = Math.max(maxLng - minLng, 0.01);
+    geo.forEach(l => {
+      const pin = document.createElement("div");
+      pin.className = "geo-pin" + (l.is_new_6m ? " new" : "");
+      pin.style.left = (10 + ((l.longitude - minLng) / sLng) * 80) + "%";
+      pin.style.top = (76 - ((l.latitude - minLat) / sLat) * 60) + "%";
+      pin.style.background = l.is_new_6m ? "#10b981" : ((l.emails_list || []).length ? "#06b6d4" : "#f59e0b");
+      pin.onmouseenter = () => {
+        tip.innerHTML = `<strong>${esc(l.business_name)}</strong> &bull; ${esc(l.freshness_status)} &bull; ${esc(l.category_group)}`;
+      };
+      geoBox.appendChild(pin);
+    });
+  }
+}
+
+function filterByCategory(cat) {
+  activeCat = activeCat === cat ? "" : cat;
+  document.getElementById("catFilter").value = activeCat;
+  renderExplorer();
+}
+
+function getFiltered() {
+  return LEADS.filter(l => {
+    const emails = l.emails_list || [];
+    if (activeFilter === "new" && !l.is_new_6m) return false;
+    if (activeFilter === "confirmed" && !(l.is_new_6m && (l.freshness_status.includes("Confirmed") || l.freshness_status.includes("Brand New")))) return false;
+    if (activeFilter === "email" && emails.length === 0) return false;
+    if (activeFilter === "hot" && !(emails.length === 0 && l.phone)) return false;
+    if (activeCat && l.category_group !== activeCat) return false;
+    if (searchTerm) {
+      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + l.phone + " " + l.emails + " " + l.address + " " + l.query).toLowerCase();
+      if (!hay.includes(searchTerm)) return false;
+    }
+    return true;
+  });
+}
+
+function toggleViewMode() {
+  viewMode = viewMode === "cards" ? "table" : "cards";
+  document.getElementById("viewToggleBtn").textContent = viewMode === "cards" ? "Table View" : "Cards View";
+  renderExplorer();
+}
+
+function renderExplorer() {
+  const list = getFiltered();
+  const cardsEl = document.getElementById("cardsContainer");
+  const tableEl = document.getElementById("tableContainer");
+
+  if (viewMode === "cards") {
+    cardsEl.style.display = "grid";
+    tableEl.style.display = "none";
+    if (!list.length) {
+      cardsEl.innerHTML = '<div style="grid-column:1/-1; text-align:center; color:#94a3b8; padding:42px;">No businesses match this filter yet. Try running a multi-category scan above!</div>';
+      return;
+    }
+    cardsEl.innerHTML = list.map((l, idx) => {
+      const emails = l.emails_list || [];
+      const isHot = (l.lead_segment || "").includes("No Website (Hot)");
+      const cls = l.is_new_6m ? "is-new" : (isHot ? "is-hot" : "");
+      const wa = l.phone_norm || (l.phone || "").replace(/\D/g, "");
+      const barCol = l.freshness_score >= 75 ? "#10b981" : (l.freshness_score >= 45 ? "#f59e0b" : "#64748b");
+      return `
+        <article class="card ${cls}" style="animation-delay:${Math.min(idx * 25, 320)}ms">
+          <div>
+            <div style="font-weight:700; font-size:1.02rem; color:#fff">${esc(l.business_name)}</div>
+            <div style="font-size:0.78rem; color:#94a3b8; margin-top:2px">${esc(l.category_group)} &bull; ${esc(l.category)} &bull; &#9733; ${l.rating || "N/A"} (${l.review_count || 0})</div>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span class="badge ${l.is_new_6m ? 'b-new' : 'b-est'}">${esc(l.freshness_status)}</span>
+            ${emails.length ? '<span class="badge b-email">Has Email</span>' : ''}
+            ${isHot ? '<span class="badge b-hot">No Website (Hot)</span>' : ''}
+          </div>
+          <div style="display:flex; align-items:center; gap:9px; font-size:0.76rem; color:#94a3b8">
+            <span>Freshness ${l.freshness_score}%</span>
+            <div style="flex:1; height:6px; border-radius:99px; background:rgba(148,163,184,0.14); overflow:hidden">
+              <div style="height:100%; width:${l.freshness_score}%; background:${barCol}"></div>
+            </div>
+          </div>
+          <div class="card-info">
+            <div style="font-size:0.77rem; color:#94a3b8">${esc(l.freshness_reason)}</div>
+            ${emails.length ? `<div>&#9993; <strong>${esc(emails.join(", "))}</strong></div>` : ""}
+            ${l.phone ? `<div>&#128222; ${esc(l.phone)}</div>` : ""}
+            ${l.website ? `<div>&#127760; <a href="${esc(l.website)}" target="_blank">${esc(l.website)}</a></div>` : '<div style="color:#fbbf24">&#9889; No website — hot software-house lead</div>'}
+            ${l.address ? `<div style="font-size:0.78rem; color:#94a3b8">&#128205; ${esc(l.address)}</div>` : ""}
+          </div>
+          <div class="card-actions">
+            ${emails.length ? `<button class="act" onclick="copyVal('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
+            ${l.phone ? `<button class="act" onclick="copyVal('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
+            ${wa ? `<a class="act act-wa" href="https://wa.me/${wa}" target="_blank">WhatsApp</a>` : ""}
+            ${l.maps_link ? `<a class="act" href="${esc(l.maps_link)}" target="_blank">Maps &#8599;</a>` : ""}
+          </div>
+        </article>
+      `;
+    }).join("");
+  } else {
+    cardsEl.style.display = "none";
+    tableEl.style.display = "block";
+    tableEl.innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Business</th><th>Category</th><th>Freshness</th><th>Score</th><th>Email</th><th>Phone</th><th>Website</th><th>Reviews</th>
+        </tr></thead>
+        <tbody>
+          ${list.map(l => `
+            <tr>
+              <td><strong>${esc(l.business_name)}</strong></td>
+              <td>${esc(l.category_group)}</td>
+              <td><span class="badge ${l.is_new_6m ? 'b-new' : 'b-est'}">${esc(l.freshness_status)}</span></td>
+              <td>${l.freshness_score}%</td>
+              <td>${esc(l.emails || "—")}</td>
+              <td>${esc(l.phone || "—")}</td>
+              <td>${l.website ? `<a style="color:#38bdf8" href="${esc(l.website)}" target="_blank">Link</a>` : '<span style="color:#fbbf24">None</span>'}</td>
+              <td>${l.review_count || 0}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+}
+
+// Showcase Mode
+let scList = [], scIdx = 0, scPaused = false, scTimer = null;
+function openShowcase() {
+  scList = getFiltered();
+  if (!scList.length) { toast("No leads to showcase"); return; }
+  scIdx = 0; scPaused = false;
+  document.getElementById("scPauseBtn").textContent = "Pause";
+  document.getElementById("showcaseModal").classList.add("open");
+  renderSc();
+}
+function closeShowcase() { clearInterval(scTimer); document.getElementById("showcaseModal").classList.remove("open"); }
+function toggleScPause() { scPaused = !scPaused; document.getElementById("scPauseBtn").textContent = scPaused ? "Resume" : "Pause"; }
+function stepSc(d) { scIdx = (scIdx + d + scList.length) % scList.length; renderSc(); }
+function renderSc() {
+  clearInterval(scTimer);
+  const l = scList[scIdx];
+  const bar = document.getElementById("scBar");
+  bar.style.width = "0%";
+  document.getElementById("scBody").innerHTML = `
+    <div style="animation:fadeUp 0.35s ease">
+      <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+        <span class="badge ${l.is_new_6m ? 'b-new' : 'b-est'}">${esc(l.freshness_status)} &bull; ${l.freshness_score}%</span>
+        <span style="color:#94a3b8; font-size:0.85rem">${scIdx + 1} / ${scList.length}</span>
+      </div>
+      <h2 style="font-size:1.7rem; margin-bottom:5px;">${esc(l.business_name)}</h2>
+      <div style="color:#38bdf8; font-weight:600; margin-bottom:16px;">${esc(l.category_group)} &bull; ${esc(l.category)} &bull; &#9733; ${l.rating || "N/A"} (${l.review_count || 0} reviews)</div>
+      <div style="background:rgba(7,11,20,0.8); border:1px solid var(--border); border-radius:14px; padding:16px; display:grid; gap:9px; font-size:0.93rem;">
+        <div><strong>Freshness Signal:</strong> <span style="color:#34d399">${esc(l.freshness_reason)}</span></div>
+        <div><strong>Email:</strong> ${esc(l.emails || "None")}</div>
+        <div><strong>Phone:</strong> ${esc(l.phone || "None")}</div>
+        <div><strong>Website:</strong> ${esc(l.website || "No Website — Hot Software-House Lead")}</div>
+        <div><strong>Address:</strong> ${esc(l.address || "—")}</div>
+      </div>
+    </div>
+  `;
+  let pct = 0;
+  scTimer = setInterval(() => {
+    if (scPaused) return;
+    pct += 2.5;
+    bar.style.width = pct + "%";
+    if (pct >= 100) stepSc(1);
+  }, 110);
+}
+
+// Events
+document.getElementById("monthsSelect").onchange = e => {
+  lookbackMonths = Number(e.target.value);
+  updateExportLinks();
+  loadLeads();
+};
+document.getElementById("optTermsPerCat").onchange = renderScannerSelectors;
+document.getElementById("customQueries").oninput = renderScannerSelectors;
+document.querySelectorAll("#filterPills .pill").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#filterPills .pill").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    activeFilter = btn.dataset.filter;
+    renderExplorer();
+  };
+});
+document.getElementById("catFilter").onchange = e => { activeCat = e.target.value; renderExplorer(); };
+document.getElementById("searchInput").oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); renderExplorer(); };
+
+updateExportLinks();
+initCatalog();
+loadLeads();
+connectSSE();
+</script>
+</body>
+</html>

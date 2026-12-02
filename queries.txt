@@ -1,0 +1,46 @@
+# Daily rotating Google Maps lead queries (one query per line).
+# Lines starting with # are ignored.
+# One query runs per day by default (see config.json) to stay safely under
+# Google's single-IP rate limits (~50-150 leads/day).
+# Edit or add your own niches and target cities/districts anytime.
+
+# --- Clinics & Healthcare ---
+dental clinic Maadi Cairo
+dermatology clinic Nasr City Cairo
+medical laboratory Heliopolis Cairo
+dental clinic New Cairo
+physiotherapy clinic Dokki Giza
+eye clinic Mohandessin Giza
+dental clinic Sheikh Zayed Giza
+veterinary clinic Maadi Cairo
+medical clinic 6th of October Giza
+
+# --- Real Estate Agencies & Brokers ---
+real estate agency New Cairo
+real estate broker Maadi Cairo
+real estate agency Sheikh Zayed Giza
+real estate company Nasr City Cairo
+property management Heliopolis Cairo
+real estate agency 6th of October Giza
+real estate broker Zamalek Cairo
+real estate company Mohandessin Giza
+
+# --- Restaurants, Cafes & Hospitality ---
+restaurant Maadi Cairo
+cafe Zamalek Cairo
+restaurant New Cairo
+specialty coffee shop Heliopolis Cairo
+boutique hotel Zamalek Cairo
+restaurant Sheikh Zayed Giza
+cafe Dokki Giza
+catering service Nasr City Cairo
+
+# --- Gyms, Salons & Local Services ---
+gym fitness center Maadi Cairo
+beauty salon Heliopolis Cairo
+gym New Cairo
+barber shop Nasr City Cairo
+beauty salon Sheikh Zayed Giza
+car service center Nasr City Cairo
+fitness studio Zamalek Cairo
+interior design studio New Cairo

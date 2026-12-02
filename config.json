@@ -1,0 +1,11 @@
+{
+  "queries_per_day": 1,
+  "depth": 5,
+  "concurrency": 2,
+  "lang": "en",
+  "extract_emails": true,
+  "extra_reviews": true,
+  "lookback_months": 6,
+  "exit_on_inactivity": "3m",
+  "wrap_around": true
+}
