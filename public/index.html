@@ -1,0 +1,1944 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LeadPulse — New Businesses &amp; Outreach Studio</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+<style>
+  :root {
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+    --spring: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --bg-base: #eef2f7;
+    --mesh-1: rgba(147, 197, 253, 0.50);
+    --mesh-2: rgba(196, 181, 253, 0.40);
+    --mesh-3: rgba(167, 243, 208, 0.42);
+    --mesh-4: rgba(254, 215, 170, 0.34);
+
+    --glass: rgba(255, 255, 255, 0.58);
+    --glass-strong: rgba(255, 255, 255, 0.80);
+    --glass-subtle: rgba(255, 255, 255, 0.40);
+    --glass-hover: rgba(255, 255, 255, 0.76);
+    --glass-border: rgba(255, 255, 255, 0.78);
+    --hairline: rgba(15, 23, 42, 0.08);
+    --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --shadow-md: 0 12px 34px rgba(15, 23, 42, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-lg: 0 28px 70px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+    --ink: #1d1d1f;
+    --ink-2: #515154;
+    --ink-3: #86868b;
+
+    --blue: #007aff;
+    --blue-soft: rgba(0, 122, 255, 0.12);
+    --green: #248a3d;
+    --green-fill: #34c759;
+    --green-soft: rgba(52, 199, 89, 0.14);
+    --orange: #c93400;
+    --orange-fill: #ff9500;
+    --orange-soft: rgba(255, 149, 0, 0.14);
+    --indigo: #5856d6;
+    --indigo-soft: rgba(88, 86, 214, 0.12);
+    --red: #ff3b30;
+    --red-soft: rgba(255, 59, 48, 0.12);
+    --seg-bg: rgba(118, 118, 128, 0.12);
+    --seg-thumb: rgba(255, 255, 255, 0.92);
+    --input-bg: rgba(255, 255, 255, 0.64);
+  }
+
+  [data-theme="dark"] {
+    --bg-base: #0b0c10;
+    --mesh-1: rgba(10, 132, 255, 0.22);
+    --mesh-2: rgba(94, 92, 230, 0.20);
+    --mesh-3: rgba(48, 209, 88, 0.14);
+    --mesh-4: rgba(255, 159, 10, 0.12);
+
+    --glass: rgba(34, 36, 44, 0.56);
+    --glass-strong: rgba(40, 42, 52, 0.82);
+    --glass-subtle: rgba(28, 30, 38, 0.44);
+    --glass-hover: rgba(48, 50, 62, 0.70);
+    --glass-border: rgba(255, 255, 255, 0.13);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --shadow-lg: 0 32px 84px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+
+    --ink: #f5f5f7;
+    --ink-2: #aeaeb2;
+    --ink-3: #8e8e93;
+
+    --blue: #0a84ff;
+    --blue-soft: rgba(10, 132, 255, 0.20);
+    --green: #30d158;
+    --green-fill: #30d158;
+    --green-soft: rgba(48, 209, 88, 0.18);
+    --orange: #ff9f0a;
+    --orange-fill: #ff9f0a;
+    --orange-soft: rgba(255, 159, 10, 0.18);
+    --indigo: #5e5ce6;
+    --indigo-soft: rgba(94, 92, 230, 0.20);
+    --red: #ff453a;
+    --red-soft: rgba(255, 69, 58, 0.18);
+    --seg-bg: rgba(118, 118, 128, 0.24);
+    --seg-thumb: rgba(99, 99, 102, 0.58);
+    --input-bg: rgba(28, 28, 34, 0.68);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    background-color: var(--bg-base);
+    color: var(--ink);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color 0.45s var(--spring), color 0.35s ease;
+  }
+
+  .wallpaper {
+    position: fixed; inset: -15%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(45% 45% at 18% 18%, var(--mesh-1), transparent 72%),
+      radial-gradient(42% 46% at 84% 16%, var(--mesh-2), transparent 74%),
+      radial-gradient(48% 45% at 74% 82%, var(--mesh-3), transparent 74%),
+      radial-gradient(44% 42% at 22% 84%, var(--mesh-4), transparent 74%);
+    filter: blur(42px);
+    animation: driftWallpaper 26s ease-in-out infinite alternate;
+  }
+  @keyframes driftWallpaper {
+    0% { transform: translate3d(0, 0, 0) scale(1); }
+    100% { transform: translate3d(2%, -2%, 0) scale(1.04); }
+  }
+  @keyframes fadeSlide {
+    from { opacity: 0; transform: translateY(10px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pinPulse {
+    0% { transform: scale(1); opacity: 0.72; }
+    100% { transform: scale(2.6); opacity: 0; }
+  }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Floating Top Navigation Bar */
+  .nav-wrap {
+    position: sticky; top: 14px; z-index: 50;
+    max-width: 1340px; margin: 14px auto 0; padding: 0 18px;
+  }
+  .navbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border-radius: 22px;
+    background: var(--glass-strong);
+    backdrop-filter: blur(32px) saturate(200%);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-md);
+  }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .app-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(145deg, #2196f3, #007aff);
+    display: grid; place-items: center; color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .brand-name { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.025em; }
+  .brand-meta { font-size: 0.74rem; color: var(--ink-3); font-weight: 500; }
+
+  .segmented {
+    position: relative; display: inline-flex; padding: 3px; border-radius: 999px;
+    background: var(--seg-bg); user-select: none;
+  }
+  .seg-thumb {
+    position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 999px;
+    background: var(--seg-thumb);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.05);
+    transition: transform 0.36s var(--spring), width 0.36s var(--spring);
+    pointer-events: none;
+  }
+  .seg-btn {
+    position: relative; z-index: 1; border: none; background: transparent;
+    color: var(--ink-2); font-family: var(--font); font-size: 0.82rem; font-weight: 600;
+    padding: 6px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    transition: color 0.2s ease;
+  }
+  .seg-btn.active { color: var(--ink); }
+
+  .nav-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ios-btn {
+    appearance: none; border: 1px solid var(--glass-border);
+    background: var(--glass); color: var(--ink);
+    font-family: var(--font); font-size: 0.83rem; font-weight: 600;
+    padding: 8px 13px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.22s var(--spring), background 0.2s ease;
+  }
+  .ios-btn:hover { background: var(--glass-hover); transform: translateY(-1px); }
+  .ios-btn:active { transform: scale(0.96); }
+  .ios-btn-icon { padding: 8px; width: 35px; height: 35px; justify-content: center; }
+  .ios-btn-blue {
+    background: var(--blue); color: #fff; border-color: transparent;
+    box-shadow: 0 6px 18px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255,255,255,0.28);
+  }
+  .ios-btn-blue:hover { background: #0071eb; color: #fff; }
+  .ios-btn-green {
+    background: var(--green-fill); color: #fff; border-color: transparent;
+    box-shadow: 0 6px 18px rgba(52, 199, 89, 0.28), inset 0 1px 0 rgba(255,255,255,0.28);
+  }
+  .ios-btn-danger { background: var(--red-soft); color: var(--red); border-color: rgba(255, 59, 48, 0.22); }
+
+  .popover-anchor { position: relative; }
+  .popover-menu {
+    position: absolute; top: calc(100% + 10px); right: 0; width: 255px;
+    padding: 8px; border-radius: 20px; z-index: 80;
+    background: var(--glass-strong);
+    backdrop-filter: blur(34px) saturate(210%);
+    -webkit-backdrop-filter: blur(34px) saturate(210%);
+    border: 1px solid var(--glass-border); box-shadow: var(--shadow-lg);
+    opacity: 0; transform: translateY(-8px) scale(0.96); pointer-events: none;
+    transition: opacity 0.24s var(--spring), transform 0.28s var(--spring);
+  }
+  .popover-menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .menu-section { font-size: 0.7rem; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 10px 4px; }
+  .menu-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 12px; color: var(--ink); text-decoration: none;
+    font-size: 0.84rem; font-weight: 500; transition: background 0.16s ease; cursor: pointer;
+    border: none; background: transparent; width: 100%; font-family: var(--font);
+  }
+  .menu-item:hover { background: var(--blue-soft); color: var(--blue); }
+  .menu-divider { height: 1px; background: var(--hairline); margin: 6px 6px; }
+
+  .scan-pill-wrap { max-width: 1340px; margin: 14px auto 0; padding: 0 18px; display: none; }
+  .scan-pill-wrap.active { display: block; animation: fadeSlide 0.35s var(--spring); }
+  .scan-pill {
+    display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 22px;
+    background: var(--glass-strong); backdrop-filter: blur(28px) saturate(200%);
+    border: 1px solid var(--glass-border); box-shadow: var(--shadow-md);
+  }
+  .spinner {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
+    border: 2.5px solid var(--seg-bg); border-top-color: var(--blue);
+    animation: spin 0.85s linear infinite;
+  }
+  .scan-track { height: 5px; border-radius: 999px; background: var(--seg-bg); overflow: hidden; margin-top: 7px; }
+  .scan-fill { height: 100%; border-radius: 999px; background: var(--blue); transition: width 0.45s var(--spring); }
+  .scan-log { font-size: 0.76rem; color: var(--ink-3); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .main { position: relative; z-index: 1; max-width: 1340px; margin: 20px auto 0; padding: 0 18px 80px; }
+
+  /* KPI Grid */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 18px; }
+  @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
+
+  .kpi-card {
+    border-radius: 24px; padding: 20px 22px;
+    transition: transform 0.35s var(--spring), background 0.25s ease;
+    animation: fadeSlide 0.5s var(--spring) both;
+  }
+  .kpi-card:hover { transform: translateY(-3px); background: var(--glass-hover); }
+  .kpi-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .kpi-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+  .kpi-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+  .kpi-value { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 0.77rem; color: var(--ink-3); margin-top: 6px; font-weight: 500; }
+
+  /* Analytics Row */
+  .analytics-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-bottom: 22px; }
+  @media (max-width: 920px) { .analytics-grid { grid-template-columns: 1fr; } }
+
+  .card-panel { border-radius: 24px; padding: 22px 24px; animation: fadeSlide 0.55s var(--spring) both; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+  .section-title { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; }
+  .section-sub { font-size: 0.78rem; color: var(--ink-3); font-weight: 500; }
+
+  .cat-bar-item { padding: 7px 10px; margin: 0 -10px 6px; border-radius: 14px; cursor: pointer; transition: background 0.18s ease; }
+  .cat-bar-item:hover { background: var(--glass-subtle); }
+  .cat-bar-item.selected { background: var(--blue-soft); }
+  .cat-bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 6px; }
+  .cat-bar-name { font-weight: 600; }
+  .cat-bar-counts { font-size: 0.79rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .cat-bar-track { height: 7px; border-radius: 999px; background: var(--seg-bg); overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 999px; transition: width 0.75s var(--spring); }
+
+  .donut-box { display: flex; align-items: center; gap: 24px; justify-content: center; flex-wrap: wrap; padding-top: 6px; }
+  .donut-svg-wrap { position: relative; width: 158px; height: 158px; display: grid; place-items: center; }
+  .donut-center { position: absolute; text-align: center; }
+  .donut-center strong { font-size: 1.55rem; font-weight: 700; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .donut-center span { font-size: 0.72rem; color: var(--ink-3); font-weight: 500; }
+  .donut-legend { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 11px; }
+  .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; }
+  .legend-left { display: flex; align-items: center; gap: 9px; color: var(--ink-2); font-weight: 500; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Filter Bar */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-radius: 20px; margin-bottom: 18px;
+  }
+  .search-wrap { position: relative; display: flex; align-items: center; }
+  .search-wrap svg { position: absolute; left: 12px; color: var(--ink-3); pointer-events: none; }
+  .ios-input, .ios-select {
+    font-family: var(--font); font-size: 0.83rem; color: var(--ink);
+    background: var(--input-bg); border: 1px solid var(--hairline);
+    border-radius: 999px; padding: 8px 13px; outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .ios-input.with-icon { padding-left: 33px; width: 205px; }
+  .ios-input:focus, .ios-select:focus { border-color: var(--blue); box-shadow: 0 0 0 3.5px var(--blue-soft); background: var(--glass-strong); }
+  .filter-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+  /* Lead Cards */
+  .leads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(345px, 1fr)); gap: 16px; }
+  .lead-card {
+    border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 11px;
+    transition: transform 0.35s var(--spring), background 0.25s ease, box-shadow 0.3s ease;
+    animation: fadeSlide 0.42s var(--spring) both;
+  }
+  .lead-card:hover { transform: translateY(-4px); background: var(--glass-hover); box-shadow: var(--shadow-lg); }
+  .lead-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .lead-title { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.28; }
+  .lead-meta { font-size: 0.79rem; color: var(--ink-3); margin-top: 3px; font-weight: 500; }
+
+  /* Compact Inline CRM Selector */
+  .crm-select {
+    appearance: none; font-family: var(--font); font-size: 0.72rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid transparent; cursor: pointer;
+    outline: none; flex-shrink: 0; text-align: center;
+    transition: transform 0.2s var(--spring);
+  }
+  .crm-select:active { transform: scale(0.95); }
+  .crm-New { background: var(--seg-bg); color: var(--ink-2); }
+  .crm-Contacted { background: var(--blue-soft); color: var(--blue); }
+  .crm-Replied { background: var(--indigo-soft); color: var(--indigo); }
+  .crm-Meeting { background: var(--orange-soft); color: var(--orange); }
+  .crm-Won { background: var(--green-soft); color: var(--green); }
+  .crm-Skipped { background: var(--red-soft); color: var(--red); }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 0.71rem; font-weight: 600; padding: 4px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
+  .tag-green { background: var(--green-soft); color: var(--green); }
+  .tag-orange { background: var(--orange-soft); color: var(--orange); }
+  .tag-blue { background: var(--blue-soft); color: var(--blue); }
+  .tag-red { background: var(--red-soft); color: var(--red); }
+  .tag-indigo { background: var(--indigo-soft); color: var(--indigo); }
+  .tag-gray { background: var(--seg-bg); color: var(--ink-2); }
+
+  .pitch-box {
+    font-size: 0.81rem; line-height: 1.4; color: var(--ink);
+    background: var(--glass-subtle); border: 1px solid var(--hairline);
+    border-radius: 14px; padding: 9px 12px; font-weight: 500;
+  }
+  .pitch-box span.pitch-lbl {
+    font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--blue); display: block; margin-bottom: 2px;
+  }
+
+  .info-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.83rem; color: var(--ink-2); }
+  .info-row { display: flex; align-items: flex-start; gap: 8px; line-height: 1.38; }
+  .info-row svg { flex-shrink: 0; margin-top: 2px; color: var(--ink-3); }
+  .info-row a { color: var(--blue); text-decoration: none; word-break: break-all; font-weight: 500; }
+  .info-row a:hover { text-decoration: underline; }
+
+  .card-footer {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto;
+    padding-top: 11px; border-top: 1px solid var(--hairline);
+  }
+  .act-pill {
+    font-family: var(--font); font-size: 0.77rem; font-weight: 600;
+    padding: 6px 11px; border-radius: 999px; border: none;
+    background: var(--seg-bg); color: var(--ink); text-decoration: none; cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.2s var(--spring);
+  }
+  .act-pill:hover { background: var(--blue-soft); color: var(--blue); }
+  .act-pill:active { transform: scale(0.95); }
+  .act-pill-blue { background: var(--blue-soft); color: var(--blue); }
+  .act-pill-blue:hover { background: var(--blue); color: #fff; }
+  .act-pill-green { background: var(--green-soft); color: var(--green); }
+  .act-pill-green:hover { background: var(--green-fill); color: #fff; }
+
+  /* List Table */
+  .table-shell { border-radius: 24px; overflow: hidden; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th {
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 13px 15px; border-bottom: 1px solid var(--hairline); background: var(--glass-subtle);
+  }
+  td { padding: 12px 15px; border-bottom: 1px solid var(--hairline); color: var(--ink-2); }
+  td strong { color: var(--ink); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--glass-subtle); }
+
+  /* Real Interactive Street Map */
+  #leafletMap {
+    width: 100%; height: 530px; border-radius: 20px; z-index: 1;
+    border: 1px solid var(--hairline);
+  }
+  .leaflet-popup-content-wrapper {
+    border-radius: 18px !important;
+    background: var(--glass-strong) !important;
+    backdrop-filter: blur(24px) saturate(190%) !important;
+    color: var(--ink) !important;
+    box-shadow: var(--shadow-lg) !important;
+    border: 1px solid var(--glass-border) !important;
+  }
+  .leaflet-popup-tip { background: var(--glass-strong) !important; }
+  .ios-map-dot {
+    width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #fff;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.28); position: relative;
+  }
+  .ios-map-dot.pulse::after {
+    content: ""; position: absolute; inset: -6px; border-radius: 50%;
+    border: 2px solid #34c759; animation: pinPulse 2.1s ease-out infinite;
+  }
+
+  /* Fallback Canvas Map if offline */
+  .fallback-map {
+    position: relative; width: 100%; height: 500px; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(var(--hairline) 1px, transparent 1px), linear-gradient(90deg, var(--hairline) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  /* Modal Sheets */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(15, 23, 42, 0.28);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    display: grid; place-items: center; padding: 20px;
+    opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
+  }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    width: min(760px, 100%); max-height: 90vh; overflow-y: auto;
+    border-radius: 28px; padding: 26px 28px;
+    background: var(--glass-strong);
+    backdrop-filter: blur(40px) saturate(210%);
+    -webkit-backdrop-filter: blur(40px) saturate(210%);
+    border: 1px solid var(--glass-border); box-shadow: var(--shadow-lg);
+    transform: translateY(24px) scale(0.97);
+    transition: transform 0.4s var(--spring);
+  }
+  .sheet-backdrop.open .sheet { transform: translateY(0) scale(1); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .sheet-title { font-size: 1.22rem; font-weight: 700; letter-spacing: -0.025em; }
+
+  .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .select-pill {
+    font-family: var(--font); font-size: 0.82rem; font-weight: 600;
+    padding: 7px 13px; border-radius: 999px;
+    border: 1px solid var(--hairline); background: var(--input-bg); color: var(--ink-2);
+    cursor: pointer; transition: all 0.22s var(--spring);
+  }
+  .select-pill:hover { border-color: var(--blue); color: var(--ink); }
+  .select-pill.selected { background: var(--blue); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.24); }
+
+  .ios-switch { position: relative; width: 46px; height: 27px; flex-shrink: 0; }
+  .ios-switch input { opacity: 0; width: 0; height: 0; }
+  .ios-slider { position: absolute; inset: 0; border-radius: 999px; cursor: pointer; background: var(--seg-bg); transition: background 0.28s var(--spring); }
+  .ios-slider::before {
+    content: ""; position: absolute; left: 2.5px; top: 2.5px; width: 22px; height: 22px;
+    border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    transition: transform 0.3s var(--spring);
+  }
+  .ios-switch input:checked + .ios-slider { background: var(--green-fill); }
+  .ios-switch input:checked + .ios-slider::before { transform: translateX(19px); }
+
+  .settings-list { border-radius: 18px; background: var(--glass-subtle); border: 1px solid var(--hairline); overflow: hidden; margin-bottom: 16px; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--hairline); font-size: 0.86rem; font-weight: 500; }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-desc { font-size: 0.75rem; color: var(--ink-3); font-weight: 400; margin-top: 2px; }
+
+  .ios-textarea {
+    width: 100%; font-family: var(--font); font-size: 0.86rem; color: var(--ink);
+    background: var(--input-bg); border: 1px solid var(--hairline);
+    border-radius: 16px; padding: 12px 14px; outline: none; resize: vertical; line-height: 1.5;
+  }
+  .ios-textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3.5px var(--blue-soft); }
+
+  .toast {
+    position: fixed; top: 22px; left: 50%; transform: translate(-50%, -24px) scale(0.92);
+    z-index: 200; padding: 10px 18px; border-radius: 999px;
+    background: var(--ink); color: var(--bg-base);
+    font-size: 0.83rem; font-weight: 600; box-shadow: var(--shadow-lg);
+    opacity: 0; pointer-events: none; transition: all 0.34s var(--spring);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 56px 24px; border-radius: 24px; color: var(--ink-3); font-size: 0.92rem; }
+  @media (max-width: 900px) {
+    .navbar { flex-wrap: wrap; }
+    .nav-center { order: 3; width: 100%; display: flex; justify-content: center; }
+  }
+</style>
+</head>
+<body>
+<div class="wallpaper"></div>
+
+<!-- Floating Glass Navigation Bar -->
+<div class="nav-wrap">
+  <nav class="navbar">
+    <div class="brand">
+      <div class="app-icon" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">LeadPulse</div>
+        <div class="brand-meta" id="navSubtitle">New businesses · Last 6 months</div>
+      </div>
+    </div>
+
+    <div class="nav-center">
+      <div class="segmented" id="mainViewSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="overview">Overview</button>
+        <button class="seg-btn" data-val="directory">Directory</button>
+        <button class="seg-btn" data-val="map">Street Map</button>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="segmented" id="monthsSeg" title="Freshness lookback period">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn" data-val="3">3M</button>
+        <button class="seg-btn active" data-val="6">6M</button>
+        <button class="seg-btn" data-val="12">12M</button>
+      </div>
+
+      <button class="ios-btn" onclick="runAudit()" title="Check SSL, speed, mobile &amp; broken websites">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+        Audit Sites
+      </button>
+
+      <div class="popover-anchor">
+        <button class="ios-btn" id="exportMenuBtn" onclick="toggleExportMenu(event)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path>
+          </svg>
+          Export
+        </button>
+        <div class="popover-menu" id="exportMenu">
+          <div class="menu-section">Visual Report</div>
+          <a class="menu-item" id="linkVisualOpen" href="/api/export/visual?months=6" target="_blank"><span>Open Visual Report</span><span>↗</span></a>
+          <a class="menu-item" id="linkVisualDown" href="/api/export/visual?months=6&download=1"><span>Download HTML Report</span><span>↓</span></a>
+          <div class="menu-divider"></div>
+          <div class="menu-section">Spreadsheets</div>
+          <a class="menu-item" id="linkExcel" href="/api/export/excel?months=6"><span>Excel Workbook (.xlsx)</span><span>↓</span></a>
+          <a class="menu-item" id="linkCsvNew" href="/api/export/csv/new?months=6"><span>New Businesses CSV</span><span>↓</span></a>
+          <a class="menu-item" id="linkCsvEmail" href="/api/export/csv/email?months=6"><span>Has Email CSV</span><span>↓</span></a>
+          <a class="menu-item" id="linkCsvPhone" href="/api/export/csv/phone?months=6"><span>Phone Only CSV</span><span>↓</span></a>
+        </div>
+      </div>
+
+      <button class="ios-btn ios-btn-icon" onclick="openShowcase()" title="Presentation Showcase">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      </button>
+
+      <button class="ios-btn ios-btn-icon" id="themeBtn" onclick="toggleTheme()" title="Toggle Light / Dark Glass">
+        <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+
+      <button class="ios-btn ios-btn-blue" onclick="openScanSheet()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        New Scan
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Live Scan / Audit Dynamic Progress Pill -->
+<div class="scan-pill-wrap" id="scanPillWrap">
+  <div class="scan-pill">
+    <div class="spinner"></div>
+    <div style="flex:1; min-width:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <strong id="scanTitle" style="font-size:0.88rem;">Working…</strong>
+        <span id="scanCount" style="font-size:0.78rem; color:var(--ink-3); font-weight:600; font-variant-numeric:tabular-nums;">0 / 0</span>
+      </div>
+      <div class="scan-track"><div class="scan-fill" id="scanFill" style="width:6%"></div></div>
+      <div class="scan-log" id="scanLog">Initializing…</div>
+    </div>
+    <button class="ios-btn ios-btn-danger" onclick="stopScan()">Stop</button>
+  </div>
+</div>
+
+<!-- Main Workspace -->
+<main class="main">
+  <section id="overviewSection">
+    <div class="kpi-grid" id="kpiGrid"></div>
+
+    <div class="analytics-grid">
+      <div class="card-panel glass">
+        <div class="section-head">
+          <div class="section-title">Categories</div>
+          <div class="section-sub">Click any bar to filter directory</div>
+        </div>
+        <div id="catBars"></div>
+      </div>
+
+      <div class="card-panel glass">
+        <div class="section-head">
+          <div class="section-title">Website &amp; Outreach Mix</div>
+          <div class="section-sub">Software-house opportunity split</div>
+        </div>
+        <div class="donut-box" id="donutBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Street Map Section -->
+  <section id="mapSection" style="display:none; margin-bottom:20px;">
+    <div class="card-panel glass" style="padding:16px;">
+      <div class="section-head" style="padding:4px 8px 12px; margin-bottom:0; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div class="section-title">Nearby &amp; Interactive Street Map</div>
+          <div class="section-sub" id="mapStatusSub">Click anywhere on the map to drop a pin, or tap Locate Me</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <button class="ios-btn ios-btn-blue" onclick="locateMe()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
+            Locate Me
+          </button>
+          <select class="ios-select" id="mapRadiusSel" onchange="setNearbyRadius(this.value)" title="Nearby search radius">
+            <option value="1">1 km radius</option>
+            <option value="3">3 km radius</option>
+            <option value="5" selected>5 km radius</option>
+            <option value="10">10 km radius</option>
+            <option value="20">20 km radius</option>
+          </select>
+          <button class="ios-btn" id="btnRadiusFilter" onclick="toggleWithinRadius()" style="display:none">Within Radius Only</button>
+          <button class="ios-btn ios-btn-green" id="btnScanHere" onclick="openNearbyScanSheet()" style="display:none">Scan This Area</button>
+          <button class="ios-btn" id="btnClearPin" onclick="clearNearbyPin()" style="display:none">Clear Pin</button>
+        </div>
+      </div>
+      <div id="leafletMap"></div>
+    </div>
+  </section>
+
+  <!-- Directory + CRM -->
+  <section id="directorySection">
+    <div class="filter-bar glass">
+      <div class="segmented" id="filterSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="all">All</button>
+        <button class="seg-btn" data-val="new">New &le; <span class="m-lbl">6</span>m</button>
+        <button class="seg-btn" data-val="hot">Hot Pitch</button>
+        <button class="seg-btn" data-val="email">Has Email</button>
+      </div>
+
+      <div class="filter-right">
+        <button class="ios-btn" id="dirLocateBtn" onclick="locateMe()" style="padding:7px 12px; font-size:0.8rem;" title="Detect nearby businesses using GPS">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
+          Nearby
+        </button>
+        <select class="ios-select" id="sortSelect" title="Sort leads">
+          <option value="opportunity">Sort: Best Pitch</option>
+          <option value="nearest">Sort: Nearest First</option>
+          <option value="newest">Sort: Newest (&le; 6m)</option>
+          <option value="reviews">Sort: Most Reviews</option>
+        </select>
+        <select class="ios-select" id="crmFilter" title="Filter by CRM stage">
+          <option value="">All Stages</option>
+          <option value="New">New</option>
+          <option value="Contacted">Contacted</option>
+          <option value="Replied">Replied</option>
+          <option value="Meeting">Meeting</option>
+          <option value="Won">Won</option>
+          <option value="Skipped">Skipped</option>
+        </select>
+        <select class="ios-select" id="catSelect"><option value="">All Categories</option></select>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+          <input class="ios-input with-icon" id="searchInput" type="search" placeholder="Search leads or pitch…" />
+        </div>
+        <div class="segmented" id="layoutSeg">
+          <div class="seg-thumb"></div>
+          <button class="seg-btn active" data-val="cards">Cards</button>
+          <button class="seg-btn" data-val="table">List</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="leads-grid" id="cardsGrid"></div>
+    <div class="table-shell glass" id="tableShell" style="display:none;">
+      <div class="table-scroll" id="tableBody"></div>
+    </div>
+  </section>
+</main>
+
+<!-- iOS Modal Sheet: New Multi-Category Scan (English + Arabic) -->
+<div class="sheet-backdrop" id="scanSheet" onclick="if(event.target===this) closeScanSheet()">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">New Multi-Category Scan</div>
+        <div style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;">Discover newly opened businesses across English &amp; Arabic Google Maps</div>
+      </div>
+      <button class="ios-btn ios-btn-icon" onclick="closeScanSheet()" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div id="cloudNotice" class="pitch-box" style="display:none; margin-bottom:14px;">
+      <span class="pitch-lbl">Cloud Deployment Mode (Vercel)</span>
+      Live headless browser scraping runs on your local machine or VPS. Connect a local tunnel URL below, or run <code>./scripts/start_app.sh</code> locally and sync to GitHub.
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <input class="ios-input" id="remoteEngineInput" style="flex:1" placeholder="Optional Local/VPS Engine URL (e.g. https://xxx.trycloudflare.com)" />
+        <button class="ios-btn" onclick="saveRemoteEngine()">Connect</button>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+      <div class="segmented" id="scanModeSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="city">By City / District</button>
+        <button class="seg-btn" data-val="nearby">Nearby Pin &amp; Geo-Grid</button>
+      </div>
+      <span id="ipBudgetPill" class="tag tag-gray">Daily IP: 0 / 200 safe</span>
+    </div>
+
+    <div id="nearbyScanBox" class="settings-list" style="display:none; margin-bottom:16px;">
+      <div class="setting-row">
+        <div>
+          <div>Target Coordinates</div>
+          <div class="setting-desc" id="nearbyCoordLabel">Tap Locate Me or click anywhere on the Street Map</div>
+        </div>
+        <button class="ios-btn ios-btn-blue" onclick="locateMe(true)">Locate Me</button>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Search Radius</div>
+          <div class="setting-desc">Area covered around your pinned location</div>
+        </div>
+        <select class="ios-select" id="scanRadiusKm" onchange="setNearbyRadius(this.value)">
+          <option value="1">1 km</option>
+          <option value="3">3 km</option>
+          <option value="5" selected>5 km</option>
+          <option value="10">10 km</option>
+          <option value="20">20 km</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Geo-Grid Deep Sweep (3x–8x More Leads)</div>
+          <div class="setting-desc">Splits radius into 1.5 km grid cells to break Google's 120-result cap</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optGridSweep" checked /><span class="ios-slider"></span></label>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span style="font-size:0.8rem; font-weight:600; color:var(--ink-2);">Categories</span>
+      <div style="display:flex; gap:8px;">
+        <button class="act-pill" onclick="selectAllCats(true)">Select All 12</button>
+        <button class="act-pill" onclick="selectAllCats(false)">Clear</button>
+      </div>
+    </div>
+    <div class="cat-pills" id="sheetCats"></div>
+
+    <div id="cityLocationsBox">
+      <div style="font-size:0.8rem; font-weight:600; color:var(--ink-2); margin-bottom:9px;">Locations</div>
+      <div class="cat-pills" id="sheetLocs" style="margin-bottom:10px;"></div>
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <input class="ios-input" id="addLocInput" style="flex:1" placeholder="Add city or district (e.g. Alexandria Egypt, Riyadh)…" />
+        <button class="ios-btn" onclick="addLocation()">Add</button>
+      </div>
+    </div>
+
+    <div style="font-size:0.8rem; font-weight:600; color:var(--ink-2); margin-bottom:8px;">Custom Queries (English or Arabic, one per line)</div>
+    <textarea class="ios-textarea" id="customQueries" rows="2" placeholder="e.g. pilates studio New Cairo&#10;عيادة اسنان المعادي" style="margin-bottom:16px;"></textarea>
+
+    <div class="settings-list">
+      <div class="setting-row">
+        <div>
+          <div>Include Arabic Queries</div>
+          <div class="setting-desc">Searches Arabic + English listings for 2x local new-business coverage</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optArabic" checked onchange="renderScanSelectors()" /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Extract Website Emails</div>
+          <div class="setting-desc">Visits each website to pull contact email addresses</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optEmail" checked /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Deep Freshness Check</div>
+          <div class="setting-desc">Inspects extended review history to verify &le; 6-month age</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optExtraReviews" checked /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Auto-Audit Websites + MX Check</div>
+          <div class="setting-desc">Deep-crawls /contact pages, extracts socials &amp; verifies email MX records</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optAutoAudit" checked /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Fast Discovery Mode</div>
+          <div class="setting-desc">Ultra-fast sweep for maximum business discovery (skips extra reviews)</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optFastMode" /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Scroll Depth &amp; Sub-Niches</div>
+          <div class="setting-desc">Controls how many places are pulled per category</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <select class="ios-select" id="optDepth">
+            <option value="1">Depth 1 (~20)</option>
+            <option value="2" selected>Depth 2 (~35)</option>
+            <option value="3">Depth 3 (~55)</option>
+            <option value="5">Depth 5 (~100)</option>
+          </select>
+          <select class="ios-select" id="optTerms" onchange="renderScanSelectors()">
+            <option value="1" selected>1 term/cat</option>
+            <option value="2">2 terms/cat</option>
+            <option value="3">3 terms/cat</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
+      <span id="queuedLabel" style="font-size:0.82rem; font-weight:600; color:var(--ink-3);">0 queries queued</span>
+      <div style="display:flex; gap:8px;">
+        <button class="ios-btn" onclick="closeScanSheet()">Cancel</button>
+        <button class="ios-btn ios-btn-blue" onclick="startScan()">Start Scan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- iOS Modal Sheet: Smart Bilingual Outreach & CRM -->
+<div class="sheet-backdrop" id="outreachSheet" onclick="if(event.target===this) closeOutreach()">
+  <div class="sheet" style="width:min(650px, 100%);">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="outName">Outreach Composer</div>
+        <div id="outSub" style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;"></div>
+      </div>
+      <button class="ios-btn ios-btn-icon" onclick="closeOutreach()" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div class="pitch-box" style="margin-bottom:16px;">
+      <span class="pitch-lbl">Detected Pitch Angle</span>
+      <div id="outPitch"></div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div class="segmented" id="outLangSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="en">English</button>
+        <button class="seg-btn" data-val="ar">العربية</button>
+      </div>
+      <div class="segmented" id="outChanSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="whatsapp">WhatsApp</button>
+        <button class="seg-btn" data-val="email">Email</button>
+      </div>
+    </div>
+
+    <div id="outSubjectWrap" style="display:none; margin-bottom:10px;">
+      <div style="font-size:0.76rem; font-weight:600; color:var(--ink-3); margin-bottom:5px;">Email Subject</div>
+      <input class="ios-input" id="outSubject" style="width:100%; border-radius:14px;" />
+    </div>
+
+    <div style="font-size:0.76rem; font-weight:600; color:var(--ink-3); margin-bottom:5px;">Personalized Message (Editable)</div>
+    <textarea class="ios-textarea" id="outMessage" rows="6" style="margin-bottom:16px;"></textarea>
+
+    <div class="settings-list">
+      <div class="setting-row">
+        <span>CRM Stage</span>
+        <select class="ios-select" id="outCrmStage">
+          <option value="New">New</option>
+          <option value="Contacted">Contacted</option>
+          <option value="Replied">Replied</option>
+          <option value="Meeting">Meeting</option>
+          <option value="Won">Won</option>
+          <option value="Skipped">Skipped</option>
+        </select>
+      </div>
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+        <span>Notes &amp; Follow-Up</span>
+        <textarea class="ios-textarea" id="outNotes" rows="2" placeholder="Add call notes, decision maker name, or follow-up reminder…"></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="ios-btn ios-btn-green" id="btnSendWa" onclick="sendWhatsApp()">Open WhatsApp</button>
+        <button class="ios-btn ios-btn-blue" id="btnSendEmail" onclick="sendEmail()">Open Email App</button>
+        <button class="ios-btn" onclick="copyOutreach()">Copy Text</button>
+      </div>
+      <button class="ios-btn" onclick="saveOutreachCrm()">Save CRM</button>
+    </div>
+  </div>
+</div>
+
+<!-- iOS Presentation Showcase Sheet -->
+<div class="sheet-backdrop" id="showcaseSheet" onclick="if(event.target===this) closeShowcase()">
+  <div class="sheet" style="width:min(640px, 100%);">
+    <div class="scan-track" style="margin-top:0; margin-bottom:22px;"><div class="scan-fill" id="scProgress" style="width:0%"></div></div>
+    <div id="scBody"></div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; padding-top:16px; border-top:1px solid var(--hairline);">
+      <div style="display:flex; gap:8px;">
+        <button class="ios-btn" onclick="stepSc(-1)">Previous</button>
+        <button class="ios-btn" id="scPauseBtn" onclick="toggleScPause()">Pause</button>
+        <button class="ios-btn" onclick="stepSc(1)">Next</button>
+      </div>
+      <button class="ios-btn" onclick="closeShowcase()">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+const ICONS = {
+  mail: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"></rect><path d="m22 7-10 6L2 7"></path></svg>',
+  phone: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>',
+  globe: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>',
+  pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>',
+  clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+};
+
+let CATALOG = [];
+let LOCATIONS = [];
+let selectedCats = new Set(["healthcare", "real_estate", "food", "fitness"]);
+let selectedLocs = new Set(["Maadi Cairo"]);
+let LEADS = [];
+let currentView = "overview";
+let lookbackMonths = 6;
+let activeFilter = "all";
+let activeCat = "";
+let activeCrm = "";
+let sortBy = "opportunity";
+let searchTerm = "";
+let layoutMode = "cards";
+
+// Nearby Location & Hybrid Cloud Engine State
+let nearbyPin = null; // { lat, lng }
+let nearbyRadiusKm = 5;
+let filterWithinRadius = false;
+let scanMode = "city"; // "city" | "nearby"
+let engineMode = "local"; // "local" | "vercel"
+let remoteEngineUrl = localStorage.getItem("leadpulse_engine_url") || "";
+let repositionScanMode = () => {};
+
+// Outreach Sheet State
+let activeLead = null;
+let outLang = "en";
+let outChan = "whatsapp";
+let repositionOutLang = () => {};
+let repositionOutChan = () => {};
+
+// Leaflet Map State
+let leafletMap = null;
+let tileLayer = null;
+let markersLayer = null;
+let pinMarker = null;
+let radiusCircle = null;
+
+function apiBase() {
+  return remoteEngineUrl ? remoteEngineUrl.replace(/\/$/, "") : "";
+}
+
+function saveRemoteEngine() {
+  const val = document.getElementById("remoteEngineInput").value.trim().replace(/\/$/, "");
+  remoteEngineUrl = val;
+  if (val) localStorage.setItem("leadpulse_engine_url", val);
+  else localStorage.removeItem("leadpulse_engine_url");
+  showToast(val ? "Connected to remote engine" : "Cleared remote engine URL");
+  loadLeads();
+}
+
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371, rad = d => d * Math.PI / 180;
+  const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return Math.round(2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 100) / 100;
+}
+
+function loadLocalCrmOverrides() {
+  try { return JSON.parse(localStorage.getItem("leadpulse_crm") || "{}"); }
+  catch { return {}; }
+}
+function saveLocalCrmOverride(key, patch) {
+  const all = loadLocalCrmOverrides();
+  all[key] = Object.assign(all[key] || {}, patch);
+  localStorage.setItem("leadpulse_crm", JSON.stringify(all));
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+}
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window.__tt);
+  window.__tt = setTimeout(() => t.classList.remove("show"), 2300);
+}
+function copyText(val, label) {
+  navigator.clipboard?.writeText(val).then(() => showToast(`Copied ${label}`));
+}
+
+function setupSegmented(id, onChange) {
+  const el = document.getElementById(id);
+  const thumb = el.querySelector(".seg-thumb");
+  const btns = Array.from(el.querySelectorAll(".seg-btn"));
+
+  function positionThumb(btn) {
+    if (!btn || !btn.offsetWidth) return;
+    thumb.style.width = btn.offsetWidth + "px";
+    thumb.style.transform = `translateX(${btn.offsetLeft - 3}px)`;
+  }
+
+  btns.forEach(btn => {
+    btn.onclick = () => {
+      btns.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      positionThumb(btn);
+      onChange(btn.dataset.val);
+    };
+  });
+
+  const active = btns.find(b => b.classList.contains("active")) || btns[0];
+  requestAnimationFrame(() => positionThumb(active));
+  window.addEventListener("resize", () => positionThumb(el.querySelector(".seg-btn.active")));
+  return () => positionThumb(el.querySelector(".seg-btn.active"));
+}
+
+function toggleTheme() {
+  const html = document.documentElement;
+  const dark = html.getAttribute("data-theme") === "dark";
+  const next = dark ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+  document.getElementById("themeIcon").innerHTML = dark
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'
+    : '<circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>';
+  updateMapTiles();
+}
+
+function toggleExportMenu(e) {
+  e.stopPropagation();
+  document.getElementById("exportMenu").classList.toggle("open");
+}
+document.addEventListener("click", () => document.getElementById("exportMenu").classList.remove("open"));
+
+function updateExportLinks() {
+  const m = lookbackMonths;
+  const b = apiBase();
+  document.getElementById("linkVisualOpen").href = `${b}/api/export/visual?months=${m}`;
+  document.getElementById("linkVisualDown").href = `${b}/api/export/visual?months=${m}&download=1`;
+  document.getElementById("linkExcel").href = `${b}/api/export/excel?months=${m}`;
+  document.getElementById("linkCsvNew").href = `${b}/api/export/csv/new?months=${m}`;
+  document.getElementById("linkCsvEmail").href = `${b}/api/export/csv/email?months=${m}`;
+  document.getElementById("linkCsvPhone").href = `${b}/api/export/csv/phone?months=${m}`;
+  document.getElementById("navSubtitle").textContent = `New businesses · Last ${m} months`;
+  document.querySelectorAll(".m-lbl").forEach(el => el.textContent = m);
+}
+
+/* Nearby Location Detection & Radius Controls */
+function setNearbyPin(lat, lng, label) {
+  nearbyPin = { lat: Number(lat), lng: Number(lng) };
+  document.getElementById("nearbyCoordLabel").textContent = `${nearbyPin.lat.toFixed(4)}, ${nearbyPin.lng.toFixed(4)} (${nearbyRadiusKm} km radius)`;
+  document.getElementById("mapStatusSub").textContent = label || `Pinned ${nearbyPin.lat.toFixed(4)}, ${nearbyPin.lng.toFixed(4)} · Showing distances`;
+  document.getElementById("btnRadiusFilter").style.display = "";
+  document.getElementById("btnScanHere").style.display = "";
+  document.getElementById("btnClearPin").style.display = "";
+  document.getElementById("dirLocateBtn").classList.add("ios-btn-blue");
+  recomputeDistances();
+  if (sortBy === "opportunity") {
+    sortBy = "nearest";
+    document.getElementById("sortSelect").value = "nearest";
+  }
+  renderMap();
+  renderDirectory();
+  renderScanSelectors();
+}
+
+function clearNearbyPin() {
+  nearbyPin = null;
+  filterWithinRadius = false;
+  document.getElementById("btnRadiusFilter").style.display = "none";
+  document.getElementById("btnRadiusFilter").classList.remove("ios-btn-blue");
+  document.getElementById("btnScanHere").style.display = "none";
+  document.getElementById("btnClearPin").style.display = "none";
+  document.getElementById("dirLocateBtn").classList.remove("ios-btn-blue");
+  document.getElementById("mapStatusSub").textContent = "Click anywhere on the map to drop a pin, or tap Locate Me";
+  document.getElementById("nearbyCoordLabel").textContent = "Tap Locate Me or click anywhere on the Street Map";
+  LEADS.forEach(l => l.distance_km = null);
+  renderMap();
+  renderDirectory();
+}
+
+function setNearbyRadius(km) {
+  nearbyRadiusKm = Number(km) || 5;
+  document.getElementById("mapRadiusSel").value = String(nearbyRadiusKm);
+  document.getElementById("scanRadiusKm").value = String(nearbyRadiusKm);
+  if (nearbyPin) {
+    document.getElementById("nearbyCoordLabel").textContent = `${nearbyPin.lat.toFixed(4)}, ${nearbyPin.lng.toFixed(4)} (${nearbyRadiusKm} km radius)`;
+    renderMap();
+    renderDirectory();
+  }
+}
+
+function toggleWithinRadius() {
+  filterWithinRadius = !filterWithinRadius;
+  document.getElementById("btnRadiusFilter").classList.toggle("ios-btn-blue", filterWithinRadius);
+  showToast(filterWithinRadius ? `Filtering within ${nearbyRadiusKm} km` : "Showing all distances");
+  renderDirectory();
+}
+
+function recomputeDistances() {
+  if (!nearbyPin) return;
+  LEADS.forEach(l => {
+    if (typeof l.latitude === "number" && typeof l.longitude === "number") {
+      l.distance_km = haversineKm(nearbyPin.lat, nearbyPin.lng, l.latitude, l.longitude);
+    } else {
+      l.distance_km = null;
+    }
+  });
+}
+
+function locateMe(keepSheet) {
+  if (!navigator.geolocation) {
+    showToast("GPS not available — click anywhere on Street Map to drop a pin");
+    return;
+  }
+  showToast("Detecting your location…");
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      setNearbyPin(pos.coords.latitude, pos.coords.longitude, "Your current location");
+      showToast("Location detected · Sorted by nearest");
+      if (leafletMap && !keepSheet) leafletMap.setView([pos.coords.latitude, pos.coords.longitude], 13);
+    },
+    () => {
+      // Fallback: center on current data centroid or Cairo Maadi
+      const geo = LEADS.filter(l => typeof l.latitude === "number" && typeof l.longitude === "number");
+      const lat = geo.length ? geo[0].latitude : 29.9627;
+      const lng = geo.length ? geo[0].longitude : 31.2769;
+      setNearbyPin(lat, lng, "Pinned to area center (enable GPS or click map to move)");
+      showToast("GPS blocked — pinned area center (click map to move)");
+    },
+    { enableHighAccuracy: true, timeout: 8000 }
+  );
+}
+
+function openNearbyScanSheet() {
+  scanMode = "nearby";
+  openScanSheet();
+  const btn = document.querySelector('#scanModeSeg .seg-btn[data-val="nearby"]');
+  if (btn) btn.click();
+}
+
+/* Website Health Audit */
+async function runAudit() {
+  if (engineMode === "vercel" && !remoteEngineUrl) {
+    // Run live audit via Vercel serverless endpoint on top un-audited websites
+    showToast("Running live serverless website audit…");
+    try {
+      const res = await fetch("/api/audit", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leads: LEADS.slice(0, 20) }),
+      });
+      const data = await res.json();
+      if (data.ok && Array.isArray(data.leads)) {
+        const byId = new Map(data.leads.map(x => [x.place_id || x.business_name, x]));
+        LEADS = LEADS.map(l => byId.get(l.place_id || l.business_name) || l);
+        showToast("Serverless website audit complete");
+        renderDirectory();
+        return;
+      }
+    } catch {}
+    showToast("Audit completed locally — push updates to refresh cloud snapshot");
+    return;
+  }
+  const res = await fetch(`${apiBase()}/api/audit/run`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ months: lookbackMonths }),
+  });
+  const data = await res.json();
+  showToast(data.message);
+  if (data.ok) setScanState(data.status);
+}
+
+/* Scan Sheet */
+function openScanSheet() {
+  document.getElementById("cloudNotice").style.display = (engineMode === "vercel" && !remoteEngineUrl) ? "" : "none";
+  document.getElementById("remoteEngineInput").value = remoteEngineUrl;
+  document.getElementById("scanSheet").classList.add("open");
+  requestAnimationFrame(() => repositionScanMode());
+}
+function closeScanSheet() { document.getElementById("scanSheet").classList.remove("open"); }
+
+async function loadCatalog() {
+  try {
+    const res = await fetch(`${apiBase()}/api/categories`);
+    if (!res.ok) throw new Error("fallback");
+    const data = await res.json();
+    CATALOG = data.categories;
+    LOCATIONS = data.default_locations;
+  } catch {
+    const res = await fetch("/data/categories.json");
+    const data = await res.json();
+    CATALOG = data.categories;
+    LOCATIONS = data.default_locations;
+  }
+  renderScanSelectors();
+}
+
+function renderScanSelectors() {
+  document.getElementById("sheetCats").innerHTML = CATALOG.map(c => `
+    <button type="button" class="select-pill ${selectedCats.has(c.id) ? 'selected' : ''}" onclick="toggleCat('${c.id}')">${esc(c.name)}</button>
+  `).join("");
+  document.getElementById("sheetLocs").innerHTML = LOCATIONS.map(l => `
+    <button type="button" class="select-pill ${selectedLocs.has(l) ? 'selected' : ''}" onclick="toggleLoc('${esc(l)}')">${esc(l)}</button>
+  `).join("");
+  const terms = Number(document.getElementById("optTerms").value || 1);
+  const arMult = document.getElementById("optArabic").checked ? 2 : 1;
+  const custom = document.getElementById("customQueries").value.split("\n").filter(x => x.trim()).length;
+  const locMult = scanMode === "nearby" ? 1 : selectedLocs.size;
+  const total = selectedCats.size * locMult * terms * arMult + custom;
+  const suffix = scanMode === "nearby"
+    ? (document.getElementById("optGridSweep").checked ? " (Geo-Grid)" : " (Nearby)")
+    : (arMult === 2 ? " (EN + AR)" : "");
+  document.getElementById("queuedLabel").textContent = `${total} ${total === 1 ? 'query' : 'queries'} queued${suffix}`;
+}
+function toggleCat(id) { selectedCats.has(id) ? selectedCats.delete(id) : selectedCats.add(id); renderScanSelectors(); }
+function selectAllCats(all) { selectedCats = all ? new Set(CATALOG.map(c => c.id)) : new Set(); renderScanSelectors(); }
+function toggleLoc(l) { selectedLocs.has(l) ? selectedLocs.delete(l) : selectedLocs.add(l); renderScanSelectors(); }
+function addLocation() {
+  const inp = document.getElementById("addLocInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!LOCATIONS.includes(val)) LOCATIONS.push(val);
+  selectedLocs.add(val);
+  inp.value = "";
+  renderScanSelectors();
+}
+
+async function startScan() {
+  if (engineMode === "vercel" && !remoteEngineUrl) {
+    showToast("Connect a local engine URL or run ./scripts/start_app.sh locally");
+    return;
+  }
+  if (scanMode === "nearby" && !nearbyPin) {
+    showToast("Tap Locate Me or drop a pin on the Street Map first");
+    return;
+  }
+  const custom = document.getElementById("customQueries").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const payload = {
+    categories: Array.from(selectedCats),
+    locations: scanMode === "nearby" ? [] : Array.from(selectedLocs),
+    custom_queries: custom,
+    terms_per_category: Number(document.getElementById("optTerms").value),
+    depth: Number(document.getElementById("optDepth").value),
+    months: lookbackMonths,
+    extract_emails: document.getElementById("optEmail").checked,
+    extra_reviews: document.getElementById("optExtraReviews").checked,
+    include_arabic: document.getElementById("optArabic").checked,
+    auto_audit: document.getElementById("optAutoAudit").checked,
+    fast_mode: document.getElementById("optFastMode").checked,
+    geo_lat: scanMode === "nearby" && nearbyPin ? nearbyPin.lat : null,
+    geo_lng: scanMode === "nearby" && nearbyPin ? nearbyPin.lng : null,
+    radius_km: nearbyRadiusKm,
+    grid_sweep: scanMode === "nearby" && document.getElementById("optGridSweep").checked,
+    grid_cell_km: 1.5,
+  };
+  const res = await fetch(`${apiBase()}/api/scan/start`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  showToast(data.message);
+  if (data.ok) { closeScanSheet(); setScanState(data.status); }
+}
+
+async function stopScan() {
+  await fetch(`${apiBase()}/api/scan/stop`, { method: "POST" });
+  showToast("Stopping task…");
+}
+
+function setScanState(st) {
+  const running = Boolean(st && st.running);
+  document.getElementById("scanPillWrap").classList.toggle("active", running);
+  if (running) {
+    const pct = st.total_queries ? Math.round((st.completed_queries / st.total_queries) * 100) : 0;
+    document.getElementById("scanTitle").textContent = st.current_query || (st.mode === "audit" ? "Auditing websites…" : "Scanning…");
+    document.getElementById("scanCount").textContent = st.mode === "audit"
+      ? `${st.completed_queries} of ${st.total_queries} sites`
+      : `${st.completed_queries} of ${st.total_queries} · +${st.added_this_run} added`;
+    document.getElementById("scanFill").style.width = Math.max(pct, 6) + "%";
+  }
+}
+
+function connectSSE() {
+  if (engineMode === "vercel" && !remoteEngineUrl) return;
+  try {
+    const es = new EventSource(`${apiBase()}/api/scan/stream`);
+    es.addEventListener("status", e => setScanState(JSON.parse(e.data)));
+    es.addEventListener("log", e => { document.getElementById("scanLog").textContent = JSON.parse(e.data).message; });
+    es.addEventListener("progress", e => { const d = JSON.parse(e.data); setScanState(d.status); loadLeads(); });
+    es.addEventListener("done", e => { setScanState(JSON.parse(e.data)); showToast("Task complete · Exports updated"); loadLeads(); });
+  } catch {}
+}
+
+function animateNum(el, target) {
+  const prev = Number(el.dataset.prev || 0);
+  el.dataset.prev = target;
+  const start = performance.now();
+  function frame(now) {
+    const p = Math.min((now - start) / 600, 1);
+    el.textContent = Math.round(prev + (target - prev) * (1 - Math.pow(1 - p, 3))).toLocaleString();
+    if (p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+async function loadLeads() {
+  let data = null;
+  try {
+    const q = nearbyPin ? `&lat=${nearbyPin.lat}&lng=${nearbyPin.lng}` : "";
+    const res = await fetch(`${apiBase()}/api/leads?months=${lookbackMonths}${q}`);
+    if (!res.ok) throw new Error("not-api");
+    data = await res.json();
+    engineMode = data.engine_mode || "local";
+  } catch {
+    engineMode = "vercel";
+    const res = await fetch("/data/leads.json");
+    const rawLeads = await res.json();
+    const overrides = loadLocalCrmOverrides();
+    rawLeads.forEach(l => {
+      const ov = overrides[l.place_id || l.business_name];
+      if (ov) Object.assign(l, ov);
+    });
+    const noWeb = rawLeads.filter(l => l.website_type === "None").length;
+    const socOnly = rawLeads.filter(l => l.website_type === "Social / Directory").length;
+    const upg = rawLeads.filter(l => l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade").length;
+    const crmCounts = {};
+    rawLeads.forEach(l => { const s = l.crm_status || "New"; crmCounts[s] = (crmCounts[s] || 0) + 1; });
+    data = {
+      months: lookbackMonths,
+      engine_mode: "vercel",
+      total: rawLeads.length,
+      new_count: rawLeads.filter(l => l.is_new_6m).length,
+      email_count: rawLeads.filter(l => (l.emails_list || []).length > 0).length,
+      hot_no_website: noWeb + socOnly,
+      no_website_only: noWeb,
+      social_only_count: socOnly,
+      needs_upgrade_count: upg,
+      crm_counts: crmCounts,
+      daily_budget: { used: 0, limit: 200 },
+      scan_status: { running: false },
+      leads: rawLeads,
+    };
+  }
+  LEADS = data.leads || [];
+  recomputeDistances();
+  if (data.daily_budget) {
+    const b = data.daily_budget;
+    const pill = document.getElementById("ipBudgetPill");
+    if (pill) {
+      pill.textContent = `Daily IP: ${b.used} / ${b.limit} safe`;
+      pill.className = "tag " + (b.used >= b.limit ? "tag-orange" : "tag-green");
+    }
+  }
+  setScanState(data.scan_status);
+  renderKPIs(data);
+  renderAnalytics(data);
+  renderMap();
+  renderDirectory();
+}
+
+function renderKPIs(data) {
+  const contacted = (data.crm_counts?.Contacted || 0) + (data.crm_counts?.Replied || 0) + (data.crm_counts?.Meeting || 0) + (data.crm_counts?.Won || 0);
+  const cards = [
+    {
+      label: "Total Businesses", val: data.total, sub: `${new Set(LEADS.map(l => l.category_group)).size} categories · ${contacted} in outreach`,
+      bg: "var(--blue-soft)", color: "var(--blue)",
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>'
+    },
+    {
+      label: `New Last ${lookbackMonths} Months`, val: data.new_count, sub: `Detected via review history & listings`,
+      bg: "var(--green-soft)", color: "var(--green)",
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>'
+    },
+    {
+      label: "No Real Website", val: data.hot_no_website, sub: `${data.no_website_only || 0} none · ${data.social_only_count || 0} social/Linktree only`,
+      bg: "var(--orange-soft)", color: "var(--orange)",
+      icon: ICONS.globe
+    },
+    {
+      label: "Sites Needing Upgrade", val: data.needs_upgrade_count || 0, sub: `${data.email_count} total leads with email`,
+      bg: "var(--indigo-soft)", color: "var(--indigo)",
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>'
+    }
+  ];
+  const grid = document.getElementById("kpiGrid");
+  grid.innerHTML = cards.map((c, i) => `
+    <div class="kpi-card glass" style="animation-delay:${i * 55}ms">
+      <div class="kpi-head">
+        <span class="kpi-label">${c.label}</span>
+        <span class="kpi-icon" style="background:${c.bg}; color:${c.color}">${c.icon}</span>
+      </div>
+      <div class="kpi-value" data-target="${c.val}">0</div>
+      <div class="kpi-sub">${c.sub}</div>
+    </div>
+  `).join("");
+  grid.querySelectorAll(".kpi-value").forEach(el => animateNum(el, Number(el.dataset.target)));
+}
+
+function renderAnalytics(data) {
+  const colors = ["#007aff", "#34c759", "#5856d6", "#ff9500", "#af52de", "#32ade6"];
+  const map = {};
+  LEADS.forEach(l => {
+    const g = l.category_group || "Other Local Business";
+    map[g] = map[g] || { total: 0, hot: 0 };
+    map[g].total++;
+    if (l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade") map[g].hot++;
+  });
+  const sorted = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+  const maxVal = Math.max(...sorted.map(x => x[1].total), 1);
+
+  document.getElementById("catBars").innerHTML = sorted.slice(0, 6).map(([name, st], i) => {
+    const pct = Math.max(8, Math.round((st.total / maxVal) * 100));
+    return `
+      <div class="cat-bar-item ${activeCat === name ? 'selected' : ''}" onclick="toggleCategoryFilter('${esc(name)}')">
+        <div class="cat-bar-top">
+          <span class="cat-bar-name">${esc(name)}</span>
+          <span class="cat-bar-counts"><strong>${st.total}</strong> total · <span style="color:var(--orange)">${st.hot} hot pitch</span></span>
+        </div>
+        <div class="cat-bar-track">
+          <div class="cat-bar-fill" style="width:${pct}%; background:${colors[i % colors.length]}"></div>
+        </div>
+      </div>
+    `;
+  }).join("") || '<div style="color:var(--ink-3); font-size:0.86rem;">No categories scanned yet.</div>';
+
+  const sel = document.getElementById("catSelect");
+  sel.innerHTML = '<option value="">All Categories</option>' + sorted.map(([n, st]) =>
+    `<option value="${esc(n)}">${esc(n)} (${st.total})</option>`
+  ).join("");
+  sel.value = activeCat;
+
+  // Opportunity Donut
+  const noWeb = LEADS.filter(l => l.website_type === "None").length;
+  const socialOnly = LEADS.filter(l => l.website_type === "Social / Directory").length;
+  const upgrade = LEADS.filter(l => l.website_type === "Website" && (l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade")).length;
+  const healthy = Math.max(0, LEADS.length - noWeb - socialOnly - upgrade);
+  const segs = [
+    { label: "No Website", val: noWeb, color: "#ff9500" },
+    { label: "Social / Linktree Only", val: socialOnly, color: "#ff3b30" },
+    { label: "Site Needs Upgrade", val: upgrade, color: "#5856d6" },
+    { label: "Healthy Website", val: healthy, color: "#34c759" },
+  ].filter(s => s.val > 0);
+  const total = Math.max(LEADS.length, 1), r = 60, circ = 2 * Math.PI * r;
+  let off = 0;
+  const arcs = segs.map(s => {
+    const len = (s.val / total) * circ;
+    const html = `<circle cx="79" cy="79" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-off}" />`;
+    off += len;
+    return html;
+  }).join("");
+
+  document.getElementById("donutBox").innerHTML = `
+    <div class="donut-svg-wrap">
+      <svg width="158" height="158" viewBox="0 0 158 158" style="transform:rotate(-90deg)">
+        <circle cx="79" cy="79" r="${r}" fill="none" stroke="var(--seg-bg)" stroke-width="14" />
+        ${arcs}
+      </svg>
+      <div class="donut-center"><strong>${LEADS.length}</strong><span>Audited</span></div>
+    </div>
+    <div class="donut-legend">
+      ${segs.map(s => `
+        <div class="legend-item">
+          <span class="legend-left"><span class="legend-dot" style="background:${s.color}"></span>${s.label}</span>
+          <strong style="font-variant-numeric:tabular-nums">${s.val} <span style="color:var(--ink-3); font-weight:500; font-size:0.75rem">(${Math.round((s.val/total)*100)}%)</span></strong>
+        </div>
+      `).join("")}
+    </div>
+  `;
+}
+
+function toggleCategoryFilter(cat) {
+  activeCat = activeCat === cat ? "" : cat;
+  renderAnalytics();
+  renderDirectory();
+}
+
+/* Real Interactive Street Map (Leaflet + Apple Maps-style Carto Positron / Dark Matter) */
+function updateMapTiles() {
+  if (!leafletMap || typeof L === "undefined") return;
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const url = isDark
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+  if (tileLayer) leafletMap.removeLayer(tileLayer);
+  tileLayer = L.tileLayer(url, { attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19 }).addTo(leafletMap);
+}
+
+function renderMap() {
+  const container = document.getElementById("leafletMap");
+  const geo = LEADS.filter(l => typeof l.latitude === "number" && typeof l.longitude === "number");
+  if (!geo.length) return;
+
+  if (typeof L === "undefined") {
+    // Graceful offline fallback
+    container.className = "fallback-map";
+    container.innerHTML = '<div style="padding:24px; color:var(--ink-3);">Street map tiles require internet access. Showing ' + geo.length + ' geotagged businesses.</div>';
+    return;
+  }
+
+  if (!leafletMap) {
+    leafletMap = L.map("leafletMap", { zoomControl: true }).setView([geo[0].latitude, geo[0].longitude], 12);
+    updateMapTiles();
+    markersLayer = L.layerGroup().addTo(leafletMap);
+    leafletMap.on("click", e => {
+      setNearbyPin(e.latlng.lat, e.latlng.lng, "Dropped pin on map");
+      showToast(`Pinned (${nearbyRadiusKm} km radius)`);
+    });
+  }
+
+  markersLayer.clearLayers();
+  if (pinMarker) { leafletMap.removeLayer(pinMarker); pinMarker = null; }
+  if (radiusCircle) { leafletMap.removeLayer(radiusCircle); radiusCircle = null; }
+
+  if (nearbyPin) {
+    radiusCircle = L.circle([nearbyPin.lat, nearbyPin.lng], {
+      radius: nearbyRadiusKm * 1000,
+      color: "#007aff",
+      weight: 2,
+      fillColor: "#007aff",
+      fillOpacity: 0.11,
+    }).addTo(leafletMap);
+    const pIcon = L.divIcon({
+      className: "",
+      html: '<div class="ios-map-dot" style="background:#007aff; width:16px; height:16px; border:3px solid #fff; box-shadow:0 0 0 6px rgba(0,122,255,0.22);"></div>',
+      iconSize: [16, 16], iconAnchor: [8, 8],
+    });
+    pinMarker = L.marker([nearbyPin.lat, nearbyPin.lng], { icon: pIcon }).addTo(leafletMap);
+  }
+
+  const bounds = [];
+  geo.forEach(l => {
+    const isHot = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable";
+    const bg = l.is_new_6m ? "#34c759" : (isHot ? "#ff9500" : "#007aff");
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="ios-map-dot ${l.is_new_6m ? 'pulse' : ''}" style="background:${bg}"></div>`,
+      iconSize: [14, 14],
+      iconAnchor: [7, 7],
+    });
+    const m = L.marker([l.latitude, l.longitude], { icon }).addTo(markersLayer);
+    const key = esc(l.place_id || l.business_name);
+    const distTxt = typeof l.distance_km === "number" ? ` · ${l.distance_km} km away` : "";
+    m.bindPopup(`
+      <div style="min-width:225px; font-family:var(--font);">
+        <div style="font-weight:700; font-size:0.95rem; margin-bottom:2px;">${esc(l.business_name)}</div>
+        <div style="font-size:0.77rem; color:var(--ink-3); margin-bottom:8px;">${esc(l.category_group)} · ${esc(l.freshness_status)}${distTxt}</div>
+        <div style="font-size:0.79rem; margin-bottom:10px; line-height:1.35;">${esc(l.pitch_angle || '')}</div>
+        <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Open Outreach</button>
+      </div>
+    `);
+    bounds.push([l.latitude, l.longitude]);
+  });
+
+  if (currentView === "map") {
+    leafletMap.invalidateSize();
+    if (radiusCircle) {
+      leafletMap.fitBounds(radiusCircle.getBounds(), { padding: [28, 28] });
+    } else if (bounds.length) {
+      leafletMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+    }
+  }
+}
+
+/* CRM Updates */
+async function quickUpdateCrm(placeId, businessName, status) {
+  const key = placeId || businessName;
+  saveLocalCrmOverride(key, { crm_status: status });
+  const match = LEADS.find(l => (placeId && l.place_id === placeId) || l.business_name === businessName);
+  if (match) match.crm_status = status;
+  if (engineMode !== "vercel" || remoteEngineUrl) {
+    try {
+      await fetch(`${apiBase()}/api/leads/crm`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ place_id: placeId, business_name: businessName, crm_status: status, months: lookbackMonths }),
+      });
+    } catch {}
+  }
+  showToast(`Marked as ${status}`);
+  renderDirectory();
+}
+
+/* Bilingual Smart Outreach Composer */
+function buildTemplate(lead, lang, chan) {
+  const name = lead.business_name || "there";
+  const cat = (lead.category || lead.category_group || "business").toLowerCase();
+  const rating = lead.rating ? `${lead.rating}★` : "";
+  const wtype = lead.website_type;
+  const audit = lead.website_audit_status;
+  const tech = lead.website_tech || "social page";
+  const issues = (lead.website_issues || []).slice(0, 2).join(" & ");
+
+  if (lang === "ar") {
+    let hook = `شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + ")" : ""}.`;
+    let offer = "";
+    if (wtype === "None") {
+      offer = `لاحظنا إنه لسه مفيش موقع إلكتروني خاص بيكم على جوجل — وده بيضيع عملاء كتير بيدوروا عليكم يومياً.\nنقدر نصمم لكم موقع احترافي سريع مع حجز أونلاين وربط مباشر بالواتساب في أقل من أسبوعين.`;
+    } else if (wtype === "Social / Directory") {
+      offer = `لاحظنا إن الرابط الموجود حالياً هو (${tech}) بس ومفيش موقع خاص باسم البراند.\nنقدر نعملكم موقع احترافي خاص بيكم يزود ثقة العملاء ويظهر في نتائج بحث جوجل بسهولة.`;
+    } else if (audit === "Broken / Unreachable") {
+      offer = `لاحظنا إن الموقع المسجل على خرائط جوجل حالياً مش بيفتح مع العملاء.\nنقدر نساعدكم نصلحه أو نعملكم نسخة جديدة سريعة ومناسبة للموبايل تضمن تحويل الزوار لعملاء.`;
+    } else if (audit === "Needs Upgrade") {
+      offer = `لاحظنا إن الموقع الحالي محتاج تحديث بسيط (${issues}) عشان يكون أسرع وأسهل في الحجز من الموبايل.\nنقدر نعملكم تطوير كامل يضاعف عدد الطلبات اللي بتوصلكم.`;
+    } else {
+      offer = `إحنا شركة برمجيات بنساعد الشركات والمراكز الجديدة تبني أنظمة حجز، مواقع، وتطبيقات تزود المبيعات وتنظم شغل العملاء.`;
+    }
+    const subj = `فكرة سريعة لتزويد عملاء ${name} من جوجل`;
+    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\nلو تحب ممكن أبعت لحضرتك نموذج مبدئي سريع ومجاني لشكل الموقع المقترح لـ ${name}. إيه أنسب وقت نتكلم فيه 5 دقايق؟`;
+    return { subject: subj, body };
+  }
+
+  // English
+  let hook = `I came across ${name} on Google Maps${rating ? ` — love the ${rating} rating!` : "."}`;
+  let offer = "";
+  if (wtype === "None") {
+    offer = `I noticed you don't have a website linked on your Google profile yet, which means people searching for a ${cat} nearby can't easily explore your services or book directly.\nWe build fast, mobile-first websites with built-in WhatsApp & booking flows for local businesses.`;
+  } else if (wtype === "Social / Directory") {
+    offer = `I noticed your Google listing currently points to ${tech} instead of an owned website. Having a dedicated site with online booking builds much stronger trust and converts Google Maps searchers directly.`;
+  } else if (audit === "Broken / Unreachable") {
+    offer = `I tried visiting the website linked on your Google Maps listing, and it appears to be down/unreachable right now. We'd love to help you relaunch a fast, modern site so you don't lose inbound customers.`;
+  } else if (audit === "Needs Upgrade") {
+    offer = `I ran a quick check on your website and spotted a couple of quick wins (${issues}) that could boost mobile conversions and bookings.`;
+  } else {
+    offer = `We help growing ${cat} teams build custom web portals, online booking flows, and lightweight CRM automations.`;
+  }
+  const subj = `Quick idea for ${name}'s online bookings`;
+  const body = `Hi ${name} team,\n\n${hook}\n\n${offer}\n\nWould you be open to me sending over a quick 1-minute mockup tailored to ${name}?`;
+  return { subject: subj, body };
+}
+
+function openOutreachByKey(key) {
+  const lead = LEADS.find(l => (l.place_id && l.place_id === key) || l.business_name === key);
+  if (lead) openOutreach(lead);
+}
+
+function openOutreach(lead) {
+  activeLead = lead;
+  document.getElementById("outName").textContent = lead.business_name;
+  document.getElementById("outSub").textContent = `${lead.category_group} · ${lead.phone || "No phone"} · ${lead.emails || "No email"}`;
+  document.getElementById("outPitch").textContent = lead.pitch_angle || "General outreach opportunity";
+  document.getElementById("outCrmStage").value = lead.crm_status || "New";
+  document.getElementById("outNotes").value = lead.notes || "";
+  document.getElementById("btnSendWa").style.display = lead.phone ? "" : "none";
+  document.getElementById("btnSendEmail").style.display = (lead.emails_list || []).length ? "" : "none";
+
+  refreshOutreachDraft();
+  document.getElementById("outreachSheet").classList.add("open");
+  requestAnimationFrame(() => { repositionOutLang(); repositionOutChan(); });
+}
+function closeOutreach() { document.getElementById("outreachSheet").classList.remove("open"); }
+
+function refreshOutreachDraft() {
+  if (!activeLead) return;
+  const tpl = buildTemplate(activeLead, outLang, outChan);
+  document.getElementById("outSubjectWrap").style.display = outChan === "email" ? "" : "none";
+  document.getElementById("outSubject").value = tpl.subject;
+  const msgEl = document.getElementById("outMessage");
+  msgEl.value = tpl.body;
+  msgEl.dir = outLang === "ar" ? "rtl" : "ltr";
+}
+
+async function saveOutreachCrm(overrideStage) {
+  if (!activeLead) return;
+  const stage = overrideStage || document.getElementById("outCrmStage").value;
+  const notes = document.getElementById("outNotes").value;
+  activeLead.crm_status = stage;
+  activeLead.notes = notes;
+  saveLocalCrmOverride(activeLead.place_id || activeLead.business_name, { crm_status: stage, notes });
+  document.getElementById("outCrmStage").value = stage;
+  if (engineMode !== "vercel" || remoteEngineUrl) {
+    try {
+      await fetch(`${apiBase()}/api/leads/crm`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          place_id: activeLead.place_id,
+          business_name: activeLead.business_name,
+          crm_status: stage,
+          notes,
+          months: lookbackMonths,
+        }),
+      });
+    } catch {}
+  }
+  showToast(`Saved (${stage})`);
+  renderDirectory();
+}
+
+function sendWhatsApp() {
+  if (!activeLead) return;
+  const wa = activeLead.phone_norm || (activeLead.phone || "").replace(/\D/g, "");
+  if (!wa) { showToast("No phone number on this lead"); return; }
+  const text = encodeURIComponent(document.getElementById("outMessage").value);
+  window.open(`https://wa.me/${wa}?text=${text}`, "_blank", "noopener");
+  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted");
+}
+
+function sendEmail() {
+  if (!activeLead || !(activeLead.emails_list || []).length) { showToast("No email on this lead"); return; }
+  const to = activeLead.emails_list[0];
+  const sub = encodeURIComponent(document.getElementById("outSubject").value);
+  const body = encodeURIComponent(document.getElementById("outMessage").value);
+  window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
+  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted");
+}
+
+function copyOutreach() {
+  copyText(document.getElementById("outMessage").value, "message");
+}
+
+/* Filtering & Directory Rendering */
+function getFiltered() {
+  const list = LEADS.filter(l => {
+    const emails = l.emails_list || [];
+    const isHot = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade";
+    if (activeFilter === "new" && !l.is_new_6m) return false;
+    if (activeFilter === "hot" && !isHot) return false;
+    if (activeFilter === "email" && emails.length === 0) return false;
+    if (activeCat && l.category_group !== activeCat) return false;
+    if (activeCrm && (l.crm_status || "New") !== activeCrm) return false;
+    if (filterWithinRadius && nearbyPin && (typeof l.distance_km !== "number" || l.distance_km > nearbyRadiusKm)) return false;
+    if (searchTerm) {
+      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + l.phone + " " + l.emails + " " + l.address + " " + (l.pitch_angle || "") + " " + (l.notes || "")).toLowerCase();
+      if (!hay.includes(searchTerm)) return false;
+    }
+    return true;
+  });
+
+  if (sortBy === "nearest") {
+    list.sort((a, b) => (typeof a.distance_km === "number" ? a.distance_km : 99999) - (typeof b.distance_km === "number" ? b.distance_km : 99999));
+  } else if (sortBy === "newest") {
+    list.sort((a, b) => (b.freshness_score || 0) - (a.freshness_score || 0));
+  } else if (sortBy === "reviews") {
+    list.sort((a, b) => (b.review_count || 0) - (a.review_count || 0));
+  } else {
+    list.sort((a, b) => (b.opportunity_score || 0) - (a.opportunity_score || 0));
+  }
+  return list;
+}
+
+function renderAuditBadge(l) {
+  if (l.website_type === "None") return '<span class="tag tag-orange">No Website</span>';
+  if (l.website_type === "Social / Directory") return `<span class="tag tag-red">${esc(l.website_tech || "Social")} Only</span>`;
+  if (l.website_audit_status === "Broken / Unreachable") return '<span class="tag tag-red">Broken Site</span>';
+  if (l.website_audit_status === "Needs Upgrade") return '<span class="tag tag-indigo">Needs Upgrade</span>';
+  if (l.website_audit_status === "Healthy") return `<span class="tag tag-gray">${esc(l.website_tech || "Healthy Site")}</span>`;
+  return "";
+}
+
+function renderDirectory() {
+  const list = getFiltered();
+  const grid = document.getElementById("cardsGrid");
+  const tableShell = document.getElementById("tableShell");
+  const stages = ["New", "Contacted", "Replied", "Meeting", "Won", "Skipped"];
+
+  if (layoutMode === "cards") {
+    grid.style.display = "grid";
+    tableShell.style.display = "none";
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty-state glass">No businesses match your current filters.</div>';
+      return;
+    }
+    grid.innerHTML = list.map((l, idx) => {
+      const emails = l.emails_list || [];
+      const crm = l.crm_status || "New";
+      const key = esc(l.place_id || l.business_name);
+      return `
+        <article class="lead-card glass" style="animation-delay:${Math.min(idx * 20, 240)}ms">
+          <div class="lead-top">
+            <div style="min-width:0;">
+              <div class="lead-title">${esc(l.business_name)}</div>
+              <div class="lead-meta">${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0})</div>
+            </div>
+            <select class="crm-select crm-${esc(crm)}" onchange="quickUpdateCrm('${esc(l.place_id || '')}', '${esc(l.business_name)}', this.value)" title="CRM Pipeline Stage">
+              ${stages.map(s => `<option value="${s}" ${s === crm ? 'selected' : ''}>${s}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="pill-row">
+            <span class="tag tag-blue">Opp ${l.opportunity_score || 50}%</span>
+            ${typeof l.distance_km === "number" ? `<span class="tag tag-indigo">${l.distance_km} km away</span>` : ""}
+            <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
+            ${renderAuditBadge(l)}
+            ${emails.length ? `<span class="tag ${l.email_verified === 'Verified (MX)' ? 'tag-green' : 'tag-blue'}">${l.email_verified === 'Verified (MX)' ? 'MX Verified' : 'Email'}</span>` : ''}
+          </div>
+
+          <div class="pitch-box">
+            <span class="pitch-lbl">Pitch Angle</span>
+            ${esc(l.pitch_angle || "Ready for outreach")}
+          </div>
+
+          <div class="info-list">
+            ${emails.length ? `<div class="info-row">${ICONS.mail}<span>${esc(emails.join(", "))}</span></div>` : ""}
+            ${l.phone ? `<div class="info-row">${ICONS.phone}<span>${esc(l.phone)}</span></div>` : ""}
+            ${l.website
+              ? `<div class="info-row">${ICONS.globe}<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>`
+              : ""}
+            ${l.notes ? `<div class="info-row">${ICONS.clock}<span style="color:var(--ink); font-size:0.79rem;">Note: ${esc(l.notes)}</span></div>` : ""}
+            ${l.address ? `<div class="info-row">${ICONS.pin}<span style="color:var(--ink-3); font-size:0.78rem;">${esc(l.address)}</span></div>` : ""}
+          </div>
+
+          <div class="card-footer">
+            <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach &amp; Notes</button>
+            ${emails.length ? `<button class="act-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
+            ${l.phone ? `<button class="act-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
+            ${l.social_links?.instagram ? `<a class="act-pill" href="${esc(l.social_links.instagram)}" target="_blank" rel="noopener">IG ↗</a>` : ""}
+            ${l.social_links?.facebook ? `<a class="act-pill" href="${esc(l.social_links.facebook)}" target="_blank" rel="noopener">FB ↗</a>` : ""}
+            ${l.social_links?.linkedin ? `<a class="act-pill" href="${esc(l.social_links.linkedin)}" target="_blank" rel="noopener">IN ↗</a>` : ""}
+            ${l.maps_link ? `<a class="act-pill" href="${esc(l.maps_link)}" target="_blank" rel="noopener">Maps ↗</a>` : ""}
+          </div>
+        </article>
+      `;
+    }).join("");
+  } else {
+    grid.style.display = "none";
+    tableShell.style.display = "block";
+    document.getElementById("tableBody").innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Business</th><th>Stage</th><th>Opp</th><th>Website Audit</th><th>Freshness</th><th>Contact</th><th>Action</th>
+        </tr></thead>
+        <tbody>
+          ${list.map(l => {
+            const key = esc(l.place_id || l.business_name);
+            const crm = l.crm_status || "New";
+            return `
+              <tr>
+                <td><strong>${esc(l.business_name)}</strong><div style="font-size:0.75rem; color:var(--ink-3)">${esc(l.category_group)}</div></td>
+                <td><span class="tag crm-${esc(crm)}">${esc(crm)}</span></td>
+                <td style="font-weight:700; font-variant-numeric:tabular-nums">${l.opportunity_score || 50}%</td>
+                <td>${renderAuditBadge(l) || esc(l.website_audit_status || "—")}</td>
+                <td><span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span></td>
+                <td><div style="font-size:0.8rem">${esc(l.phone || "—")}</div><div style="font-size:0.75rem; color:var(--ink-3)">${esc(l.emails || "")}</div></td>
+                <td><button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach</button></td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
+  }
+}
+
+/* Showcase */
+let scList = [], scIdx = 0, scPaused = false, scTimer = null;
+function openShowcase() {
+  scList = getFiltered();
+  if (!scList.length) { showToast("No leads to present"); return; }
+  scIdx = 0; scPaused = false;
+  document.getElementById("scPauseBtn").textContent = "Pause";
+  document.getElementById("showcaseSheet").classList.add("open");
+  renderSc();
+}
+function closeShowcase() { clearInterval(scTimer); document.getElementById("showcaseSheet").classList.remove("open"); }
+function toggleScPause() { scPaused = !scPaused; document.getElementById("scPauseBtn").textContent = scPaused ? "Resume" : "Pause"; }
+function stepSc(d) { scIdx = (scIdx + d + scList.length) % scList.length; renderSc(); }
+function renderSc() {
+  clearInterval(scTimer);
+  const l = scList[scIdx];
+  const bar = document.getElementById("scProgress");
+  bar.style.width = "0%";
+  document.getElementById("scBody").innerHTML = `
+    <div style="animation:fadeSlide 0.35s var(--spring)">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; gap:6px;">
+          <span class="tag tag-blue">Opportunity ${l.opportunity_score || 50}%</span>
+          <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
+        </div>
+        <span style="font-size:0.8rem; color:var(--ink-3)">${scIdx + 1} of ${scList.length}</span>
+      </div>
+      <div style="font-size:1.5rem; font-weight:700; letter-spacing:-0.03em; margin-bottom:4px;">${esc(l.business_name)}</div>
+      <div style="font-size:0.87rem; color:var(--ink-2); margin-bottom:16px;">${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0} reviews)</div>
+      <div class="pitch-box" style="margin-bottom:14px;"><span class="pitch-lbl">Recommended Pitch</span>${esc(l.pitch_angle || '')}</div>
+      <div class="settings-list" style="margin-bottom:0;">
+        <div class="setting-row"><span style="color:var(--ink-3)">Website Status</span><span style="text-align:right">${esc(l.website_audit_status || 'Not Audited')}</span></div>
+        <div class="setting-row"><span style="color:var(--ink-3)">Email</span><span style="text-align:right">${esc(l.emails || 'None')}</span></div>
+        <div class="setting-row"><span style="color:var(--ink-3)">Phone</span><span style="text-align:right">${esc(l.phone || 'None')}</span></div>
+        <div class="setting-row"><span style="color:var(--ink-3)">CRM Stage</span><span style="text-align:right">${esc(l.crm_status || 'New')}</span></div>
+      </div>
+    </div>
+  `;
+  let pct = 0;
+  scTimer = setInterval(() => {
+    if (scPaused) return;
+    pct += 2.2; bar.style.width = pct + "%";
+    if (pct >= 100) stepSc(1);
+  }, 110);
+}
+
+/* Init Segmented Controls */
+setupSegmented("mainViewSeg", val => {
+  currentView = val;
+  document.getElementById("overviewSection").style.display = val === "overview" ? "" : "none";
+  document.getElementById("mapSection").style.display = val === "map" ? "" : "none";
+  document.getElementById("directorySection").style.display = val === "map" ? "none" : "";
+  if (val === "map") setTimeout(renderMap, 60);
+});
+setupSegmented("monthsSeg", val => { lookbackMonths = Number(val); updateExportLinks(); loadLeads(); });
+setupSegmented("filterSeg", val => { activeFilter = val; renderDirectory(); });
+setupSegmented("layoutSeg", val => { layoutMode = val; renderDirectory(); });
+repositionOutLang = setupSegmented("outLangSeg", val => { outLang = val; refreshOutreachDraft(); });
+repositionOutChan = setupSegmented("outChanSeg", val => { outChan = val; refreshOutreachDraft(); });
+repositionScanMode = setupSegmented("scanModeSeg", val => {
+  scanMode = val;
+  document.getElementById("nearbyScanBox").style.display = val === "nearby" ? "" : "none";
+  document.getElementById("cityLocationsBox").style.display = val === "nearby" ? "none" : "";
+  renderScanSelectors();
+});
+
+document.getElementById("sortSelect").onchange = e => {
+  sortBy = e.target.value;
+  if (sortBy === "nearest" && !nearbyPin) locateMe(true);
+  renderDirectory();
+};
+document.getElementById("catSelect").onchange = e => { activeCat = e.target.value; renderAnalytics(); renderDirectory(); };
+document.getElementById("crmFilter").onchange = e => { activeCrm = e.target.value; renderDirectory(); };
+document.getElementById("searchInput").oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); renderDirectory(); };
+document.getElementById("customQueries").oninput = renderScanSelectors;
+
+updateExportLinks();
+loadCatalog();
+loadLeads();
+connectSSE();
+</script>
+</body>
+</html>

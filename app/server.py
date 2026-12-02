@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import mimetypes
 import queue
+import random
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 from collections import Counter
 from datetime import datetime, timezone
 from http import HTTPStatus
@@ -76,6 +79,44 @@ ARABIC_LOCATION_MAP = {
 
 VALID_CRM_STATUSES = {"New", "Contacted", "Replied", "Meeting", "Won", "Skipped"}
 MASTER_LOCK = threading.Lock()
+BUDGET_PATH = BASE_DIR / "data" / "ip_budget.json"
+DAILY_SAFE_LIMIT = 200
+
+
+def get_daily_budget() -> dict[str, Any]:
+    today = datetime.now().strftime("%Y-%m-%d")
+    used = 0
+    if BUDGET_PATH.exists():
+        try:
+            d = json.loads(BUDGET_PATH.read_text(encoding="utf-8"))
+            if d.get("date") == today:
+                used = int(d.get("used", 0))
+        except (json.JSONDecodeError, ValueError):
+            pass
+    return {"date": today, "used": used, "limit": DAILY_SAFE_LIMIT}
+
+
+def add_daily_budget(count: int) -> dict[str, Any]:
+    b = get_daily_budget()
+    b["used"] += max(0, int(count))
+    BUDGET_PATH.parent.mkdir(parents=True, exist_ok=True)
+    BUDGET_PATH.write_text(json.dumps(b, indent=2), encoding="utf-8")
+    return b
+
+
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 2)
+
+
+def compute_bbox(lat: float, lng: float, radius_km: float) -> str:
+    dlat = radius_km / 111.0
+    dlng = radius_km / max(111.0 * math.cos(math.radians(lat)), 1e-5)
+    return f"{lat - dlat:.5f},{lng - dlng:.5f},{lat + dlat:.5f},{lng + dlng:.5f}"
 
 
 class ScanManager:
@@ -138,10 +179,33 @@ class ScanManager:
             extra_reviews = bool(payload.get("extra_reviews", True))
             include_arabic = bool(payload.get("include_arabic", False))
             auto_audit = bool(payload.get("auto_audit", True))
+            fast_mode = bool(payload.get("fast_mode", False))
+            geo_lat = payload.get("geo_lat")
+            geo_lng = payload.get("geo_lng")
+            radius_km = max(0.5, min(30.0, float(payload.get("radius_km", 5.0))))
+            grid_sweep = bool(payload.get("grid_sweep", False))
+            grid_cell_km = max(0.5, min(5.0, float(payload.get("grid_cell_km", 1.5))))
+            use_nearby = geo_lat is not None and geo_lng is not None
+            try:
+                if use_nearby:
+                    geo_lat = float(geo_lat)
+                    geo_lng = float(geo_lng)
+            except (TypeError, ValueError):
+                use_nearby = False
 
             queries: list[tuple[str, str]] = []  # (query_text, lang)
-            if cat_ids and locations:
-                cat_map = {c["id"]: c for c in CATEGORY_CATALOG}
+            cat_map = {c["id"]: c for c in CATEGORY_CATALOG}
+            if use_nearby and cat_ids:
+                for cid in cat_ids:
+                    cat = cat_map.get(cid)
+                    if not cat:
+                        continue
+                    for term in cat["terms"][:terms_per_cat]:
+                        queries.append((term, "en"))
+                    if include_arabic:
+                        for term_ar in cat.get("terms_ar", [])[:terms_per_cat]:
+                            queries.append((term_ar, "ar"))
+            elif cat_ids and locations:
                 for cid in cat_ids:
                     cat = cat_map.get(cid)
                     if not cat:
@@ -167,13 +231,13 @@ class ScanManager:
                     unique_queries.append((q, lang))
 
             if not unique_queries:
-                return False, "Select at least one category + location, or enter a custom query."
+                return False, "Select at least one category + location (or drop a Nearby pin), or enter a custom query."
 
             self.running = True
             self.stop_requested = False
             self.status = {
                 "running": True,
-                "mode": "scan",
+                "mode": "grid" if (use_nearby and grid_sweep) else ("nearby" if use_nearby else "scan"),
                 "completed_queries": 0,
                 "total_queries": len(unique_queries),
                 "current_query": unique_queries[0][0],
@@ -184,13 +248,23 @@ class ScanManager:
                 "last_error": "",
             }
 
+        geo_opts = {
+            "use_nearby": use_nearby,
+            "lat": geo_lat,
+            "lng": geo_lng,
+            "radius_km": radius_km,
+            "grid_sweep": grid_sweep,
+            "grid_cell_km": grid_cell_km,
+            "fast_mode": fast_mode,
+        }
         t = threading.Thread(
             target=self._run_scan_worker,
-            args=(unique_queries, depth, months, extract_emails, extra_reviews, auto_audit),
+            args=(unique_queries, depth, months, extract_emails, extra_reviews, auto_audit, geo_opts),
             daemon=True,
         )
         t.start()
-        return True, f"Started scan for {len(unique_queries)} queries."
+        mode_lbl = "Geo-Grid Deep Sweep" if (use_nearby and grid_sweep) else ("Nearby Scan" if use_nearby else "Scan")
+        return True, f"Started {mode_lbl} for {len(unique_queries)} queries."
 
     def start_audit(self, months: int = 6) -> tuple[bool, str]:
         with self._lock:
@@ -266,6 +340,7 @@ class ScanManager:
         extract_emails: bool,
         extra_reviews: bool,
         auto_audit: bool,
+        geo_opts: dict[str, Any],
     ) -> None:
         RAW_DIR.mkdir(parents=True, exist_ok=True)
         LOGS_DIR.mkdir(parents=True, exist_ok=True)
@@ -275,6 +350,8 @@ class ScanManager:
             for idx, (query, lang) in enumerate(queries):
                 if self.stop_requested:
                     break
+                if idx > 0:
+                    time.sleep(random.uniform(1.2, 2.6))  # Gentle anti-CAPTCHA pacing
 
                 with self._lock:
                     self.status["current_query"] = query
@@ -303,12 +380,31 @@ class ScanManager:
                     "2",
                     "-lang",
                     lang,
+                    "-resume",
                     "-exit-on-inactivity",
                     "2m",
                 ]
+                if geo_opts.get("use_nearby"):
+                    lat = geo_opts["lat"]
+                    lng = geo_opts["lng"]
+                    rad_km = geo_opts["radius_km"]
+                    if geo_opts.get("grid_sweep"):
+                        bbox = compute_bbox(lat, lng, rad_km)
+                        cmd.extend([
+                            "-grid-bbox", bbox,
+                            "-grid-cell", str(geo_opts.get("grid_cell_km", 1.5)),
+                            "-grid-strict",
+                        ])
+                    else:
+                        cmd.extend([
+                            "-geo", f"{lat:.6f},{lng:.6f}",
+                            "-radius", str(int(rad_km * 1000)),
+                        ])
+                if geo_opts.get("fast_mode"):
+                    cmd.append("-fast-mode")
                 if extract_emails:
                     cmd.append("-email")
-                if extra_reviews:
+                if extra_reviews and not geo_opts.get("fast_mode"):
                     cmd.append("-extra-reviews")
 
                 proc = subprocess.Popen(
@@ -341,6 +437,7 @@ class ScanManager:
                             lookback_months=months,
                             run_audit=auto_audit,
                         )
+                    add_daily_budget(stats.get("raw_loaded", 0))
                     with self._lock:
                         self.status["added_this_run"] += stats.get("added", 0)
                         self.status["new_6m_this_run"] = stats.get("new_last_6m", 0)
@@ -368,7 +465,11 @@ class ScanManager:
 SCANNER = ScanManager()
 
 
-def build_leads_response(months: int) -> dict[str, Any]:
+def build_leads_response(
+    months: int,
+    ref_lat: float | None = None,
+    ref_lng: float | None = None,
+) -> dict[str, Any]:
     with MASTER_LOCK:
         leads = process_leads.load_master()
 
@@ -394,6 +495,10 @@ def build_leads_response(months: int) -> dict[str, Any]:
         r.setdefault("follow_up_date", "")
         audit_websites.classify_record_offline(r)
         r["lead_segment"] = process_leads.assign_segment(r)
+        if ref_lat is not None and ref_lng is not None and isinstance(r.get("latitude"), (int, float)) and isinstance(r.get("longitude"), (int, float)):
+            r["distance_km"] = haversine_km(ref_lat, ref_lng, float(r["latitude"]), float(r["longitude"]))
+        else:
+            r["distance_km"] = None
         evaluated.append(r)
 
     evaluated.sort(
@@ -413,6 +518,7 @@ def build_leads_response(months: int) -> dict[str, Any]:
 
     return {
         "months": months,
+        "engine_mode": "local",
         "total": len(evaluated),
         "new_count": sum(1 for r in evaluated if r.get("is_new_6m")),
         "email_count": sum(1 for r in evaluated if r.get("emails_list")),
@@ -421,6 +527,7 @@ def build_leads_response(months: int) -> dict[str, Any]:
         "social_only_count": social_only,
         "needs_upgrade_count": needs_upgrade,
         "crm_counts": dict(crm_counts),
+        "daily_budget": get_daily_budget(),
         "scan_status": dict(SCANNER.status),
         "leads": evaluated,
     }
@@ -473,8 +580,18 @@ class AppHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "no-cache")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.end_headers()
         self.wfile.write(raw)
+
+    def do_OPTIONS(self) -> None:
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
 
     def send_file(self, path: Path, as_attachment: bool = False) -> None:
         if not path.exists():
@@ -511,7 +628,9 @@ class AppHandler(BaseHTTPRequestHandler):
 
         if path == "/api/leads":
             months = max(1, min(24, int((qs.get("months") or ["6"])[0])))
-            self.send_json(build_leads_response(months))
+            ref_lat = float(qs["lat"][0]) if "lat" in qs and qs["lat"][0] else None
+            ref_lng = float(qs["lng"][0]) if "lng" in qs and qs["lng"][0] else None
+            self.send_json(build_leads_response(months, ref_lat=ref_lat, ref_lng=ref_lng))
             return
 
         if path == "/api/scan/stream":

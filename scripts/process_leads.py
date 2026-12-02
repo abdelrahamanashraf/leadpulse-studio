@@ -88,8 +88,10 @@ EXPORT_COLUMNS = [
     ("earliest_review_date", "Earliest Review"),
     ("lead_segment", "Outreach Segment"),
     ("emails", "Email(s)"),
+    ("email_verified", "Email MX Status"),
     ("phone", "Phone"),
     ("website", "Website"),
+    ("social_summary", "Social Links"),
     ("rating", "Rating"),
     ("review_count", "Reviews"),
     ("address", "Address"),
@@ -753,8 +755,10 @@ def style_lead_sheet(ws, rows: list[dict[str, Any]], header_hex: str) -> None:
         "earliest_review_date": 15,
         "lead_segment": 28,
         "emails": 32,
+        "email_verified": 16,
         "phone": 17,
         "website": 32,
+        "social_summary": 28,
         "rating": 9,
         "review_count": 10,
         "address": 36,
@@ -898,7 +902,18 @@ def export_all(leads: list[dict[str, Any]], lookback_months: int = 6) -> dict[st
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+    for rec in leads:
+        slinks = rec.get("social_links") or {}
+        rec["social_summary"] = ", ".join(f"{k}: {v}" for k, v in slinks.items()) if isinstance(slinks, dict) else ""
+
     MASTER_FILE.write_text(json.dumps(leads, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    # Sync static data snapshot for Vercel deployment (public/data/leads.json)
+    public_data_dir = BASE_DIR / "public" / "data"
+    public_data_dir.mkdir(parents=True, exist_ok=True)
+    (public_data_dir / "leads.json").write_text(
+        json.dumps(leads, ensure_ascii=False), encoding="utf-8"
+    )
 
     new_6m, has_email, phone_only = split_leads(leads)
     write_csv(OUTPUT_DIR / f"new_last_{lookback_months}_months.csv", new_6m)
@@ -939,6 +954,8 @@ def process_files(
             "website_issues": rec.get("website_issues"),
             "website_tech": rec.get("website_tech"),
             "website_load_ms": rec.get("website_load_ms"),
+            "social_links": rec.get("social_links"),
+            "email_verified": rec.get("email_verified"),
         }
         for k in compute_keys(rec):
             saved_meta[k] = meta
@@ -971,6 +988,10 @@ def process_files(
                         rec["website_issues"] = m.get("website_issues") or []
                         rec["website_tech"] = m.get("website_tech") or ""
                         rec["website_load_ms"] = m.get("website_load_ms")
+                    if m.get("social_links"):
+                        rec["social_links"] = m["social_links"]
+                    if m.get("email_verified"):
+                        rec["email_verified"] = m["email_verified"]
                     audit_websites.classify_record_offline(rec)
                     rec["lead_segment"] = assign_segment(rec)
                     break

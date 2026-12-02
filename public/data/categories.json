@@ -1,0 +1,184 @@
+{
+  "categories": [
+    {
+      "id": "healthcare",
+      "name": "Healthcare & Clinics",
+      "terms": [
+        "dental clinic",
+        "dermatology clinic",
+        "medical clinic",
+        "physiotherapy clinic"
+      ],
+      "terms_ar": [
+        "عيادة اسنان",
+        "عيادة جلدية",
+        "مركز طبي",
+        "علاج طبيعي"
+      ]
+    },
+    {
+      "id": "real_estate",
+      "name": "Real Estate",
+      "terms": [
+        "real estate agency",
+        "real estate broker",
+        "property management"
+      ],
+      "terms_ar": [
+        "شركة عقارات",
+        "وسيط عقاري",
+        "تسويق عقاري"
+      ]
+    },
+    {
+      "id": "food",
+      "name": "Food & Beverage",
+      "terms": [
+        "restaurant",
+        "specialty coffee shop",
+        "bakery"
+      ],
+      "terms_ar": [
+        "مطعم",
+        "كافيه",
+        "مخبز وحلواني"
+      ]
+    },
+    {
+      "id": "fitness",
+      "name": "Fitness & Wellness",
+      "terms": [
+        "gym fitness center",
+        "pilates studio",
+        "wellness center"
+      ],
+      "terms_ar": [
+        "جيم",
+        "نادي رياضي",
+        "مركز لياقة"
+      ]
+    },
+    {
+      "id": "beauty",
+      "name": "Beauty & Salons",
+      "terms": [
+        "beauty salon",
+        "barber shop",
+        "spa"
+      ],
+      "terms_ar": [
+        "بيوتي سنتر",
+        "صالون تجميل",
+        "حلاق رجالي"
+      ]
+    },
+    {
+      "id": "auto",
+      "name": "Auto & Transport",
+      "terms": [
+        "car service center",
+        "car detailing",
+        "auto repair"
+      ],
+      "terms_ar": [
+        "مركز صيانة سيارات",
+        "عناية بالسيارات",
+        "ميكانيكي سيارات"
+      ]
+    },
+    {
+      "id": "retail",
+      "name": "Retail & Boutiques",
+      "terms": [
+        "clothing boutique",
+        "furniture store",
+        "home decor shop"
+      ],
+      "terms_ar": [
+        "متجر ملابس",
+        "معرض اثاث",
+        "ديكور منزلي"
+      ]
+    },
+    {
+      "id": "education",
+      "name": "Education & Training",
+      "terms": [
+        "training center",
+        "nursery",
+        "language academy"
+      ],
+      "terms_ar": [
+        "مركز تدريب",
+        "حضانة",
+        "اكاديمية لغات"
+      ]
+    },
+    {
+      "id": "tech",
+      "name": "Tech & Agencies",
+      "terms": [
+        "marketing agency",
+        "software company",
+        "creative studio"
+      ],
+      "terms_ar": [
+        "شركة تسويق",
+        "شركة برمجة",
+        "وكالة دعاية واعلان"
+      ]
+    },
+    {
+      "id": "hospitality",
+      "name": "Hospitality & Hotels",
+      "terms": [
+        "boutique hotel",
+        "travel agency",
+        "serviced apartments"
+      ],
+      "terms_ar": [
+        "فندق",
+        "شركة سياحة",
+        "شقق فندقية"
+      ]
+    },
+    {
+      "id": "professional",
+      "name": "Professional Services",
+      "terms": [
+        "law firm",
+        "accounting firm",
+        "business consultancy"
+      ],
+      "terms_ar": [
+        "مكتب محاماة",
+        "مكتب محاسبة",
+        "استشارات اعمال"
+      ]
+    },
+    {
+      "id": "home",
+      "name": "Home & Construction",
+      "terms": [
+        "interior design studio",
+        "contracting company",
+        "cleaning service"
+      ],
+      "terms_ar": [
+        "شركة تشطيبات وديكور",
+        "شركة مقاولات",
+        "شركة نظافة"
+      ]
+    }
+  ],
+  "default_locations": [
+    "Maadi Cairo",
+    "New Cairo",
+    "Nasr City Cairo",
+    "Heliopolis Cairo",
+    "Zamalek Cairo",
+    "Sheikh Zayed Giza",
+    "6th of October Giza",
+    "Dokki Giza"
+  ]
+}

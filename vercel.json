@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/audit", "destination": "/api/audit.py" },
+    { "source": "/api/export/:path*", "destination": "/api/export.py" }
+  ],
+  "functions": {
+    "api/*.py": {
+      "maxDuration": 30
+    }
+  }
+}

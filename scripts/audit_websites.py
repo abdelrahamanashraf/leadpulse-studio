@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
-"""Website classifier, lightweight health auditor, and software-house pitch generator.
+"""Website classifier, deep multi-page contact/social crawler, free MX verifier,
+and software-house opportunity scorer.
 
-Zero external dependencies (uses Python stdlib only).
-Classifies social/directory-only URLs immediately offline, and optionally performs
-fast concurrent HTTP/SSL/mobile/tech audits on real business websites.
+Zero external pip dependencies (Python stdlib only).
 """
 
 from __future__ import annotations
 
 import re
+import socket
 import ssl
+import subprocess
 import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Callable
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 SOCIAL_DIRECTORY_DOMAINS: dict[str, str] = {
     "facebook.com": "Facebook",
@@ -53,6 +54,84 @@ BOOKING_RE = re.compile(
     r"calendly|book\s+now|book\s+an?\s+appointment|schedule\s+appointment|online\s+booking|احجز|حجز\s+موعد",
     re.IGNORECASE,
 )
+EMAIL_EXTRACT_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,10}")
+HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.IGNORECASE)
+IGNORED_EMAIL_DOMAINS = {
+    "example.com", "sentry.io", "wixpress.com", "domain.com", "email.com",
+    "yoursite.com", "wordpress.org", "w3.org", "schema.org", "googleapis.com",
+}
+CONTACT_PATH_HINTS = ("contact", "about", "اتصل", "تواصل")
+
+_MX_CACHE: dict[str, str] = {}
+
+
+def verify_email_domain_mx(email: str) -> str:
+    """Free DNS/MX domain verification (cached per domain)."""
+    if not email or "@" not in email:
+        return "No Email"
+    domain = email.split("@", 1)[1].strip().lower()
+    if not domain:
+        return "Invalid Domain"
+    if domain in _MX_CACHE:
+        return _MX_CACHE[domain]
+
+    status = "Unverified"
+    # Try dig or nslookup for genuine MX record check
+    for cmd in (["dig", "+short", "+time=2", "+tries=1", "MX", domain], ["nslookup", "-type=mx", domain]):
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=3)
+            out = (res.stdout or "").lower()
+            if cmd[0] == "dig" and res.returncode == 0 and out.strip():
+                status = "Verified (MX)"
+                break
+            if cmd[0] == "nslookup" and ("mail exchanger" in out or "mx" in out) and "can't find" not in out:
+                status = "Verified (MX)"
+                break
+        except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+            continue
+
+    if status == "Unverified":
+        try:
+            socket.getaddrinfo(domain, 443)
+            status = "Domain Active"
+        except OSError:
+            status = "Invalid Domain"
+
+    _MX_CACHE[domain] = status
+    return status
+
+
+def extract_emails_from_html(html: str) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for match in EMAIL_EXTRACT_RE.findall(html or ""):
+        em = match.strip().lower()
+        if em in seen:
+            continue
+        domain = em.split("@", 1)[1]
+        if domain in IGNORED_EMAIL_DOMAINS or em.endswith((".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".css", ".js")):
+            continue
+        seen.add(em)
+        found.append(em)
+    return found
+
+
+def extract_social_links(html: str) -> dict[str, str]:
+    socials: dict[str, str] = {}
+    for href in HREF_RE.findall(html or ""):
+        h = href.strip()
+        low = h.lower()
+        if "instagram.com/" in low and "instagram" not in socials and "/p/" not in low:
+            socials["instagram"] = h if h.startswith("http") else "https:" + h if h.startswith("//") else h
+        elif ("facebook.com/" in low or "fb.com/" in low) and "facebook" not in socials and "sharer" not in low:
+            socials["facebook"] = h if h.startswith("http") else "https:" + h if h.startswith("//") else h
+        elif "linkedin.com/" in low and "linkedin" not in socials:
+            socials["linkedin"] = h if h.startswith("http") else "https:" + h if h.startswith("//") else h
+        elif ("wa.me/" in low or "api.whatsapp.com/" in low) and "whatsapp" not in socials:
+            socials["whatsapp"] = h if h.startswith("http") else "https:" + h if h.startswith("//") else h
+        elif "tiktok.com/@" in low and "tiktok" not in socials:
+            socials["tiktok"] = h if h.startswith("http") else "https:" + h if h.startswith("//") else h
+    return socials
 
 
 def detect_social_platform(url: str) -> str | None:
@@ -71,7 +150,7 @@ def detect_social_platform(url: str) -> str | None:
 def detect_tech_stack(html: str, headers: dict[str, str]) -> str:
     low = html.lower()
     powered = (headers.get("x-powered-by") or "").lower()
-    if "wp-content" in low or "wp-includes" in low or "wordpress" in low:
+    if "wp-content" in low or "wp-includes" in low or "wordpress" in low or "elementor" in low:
         return "WordPress"
     if "wixstatic.com" in low or "wix.com" in low:
         return "Wix"
@@ -83,15 +162,12 @@ def detect_tech_stack(html: str, headers: dict[str, str]) -> str:
         return "Webflow"
     if "__next_data__" in low or "/_next/" in low:
         return "Next.js"
-    if "elementor" in low:
-        return "WordPress"
     if "php" in powered:
         return "PHP / Custom"
     return "Custom Web"
 
 
 def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
-    """Compute a 0-100 software-house opportunity score and specific 1-line pitch angle."""
     wtype = rec.get("website_type", "None")
     audit_status = rec.get("website_audit_status", "Not Audited")
     issues: list[str] = rec.get("website_issues") or []
@@ -114,7 +190,6 @@ def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
     elif reviews >= 10:
         score += 5
 
-    # Determine primary pitch angle
     if wtype == "None":
         score += 32
         if is_new:
@@ -122,7 +197,7 @@ def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
         elif reviews >= 40:
             pitch = f"Established {cat.lower()} ({rating}★, {reviews} reviews) with no website — high-ROI flagship site"
         else:
-            pitch = f"No website listed — strong prospect for a modern website & lead-capture funnel"
+            pitch = "No website listed — strong prospect for a modern website & lead-capture funnel"
     elif wtype == "Social / Directory":
         score += 28
         platform = tech or "social page"
@@ -132,7 +207,7 @@ def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
             pitch = f"Using {platform} instead of a real website ({reviews} reviews) — ready to upgrade to an owned domain"
     elif audit_status == "Broken / Unreachable":
         score += 30
-        pitch = f"Listed website is unreachable/broken — urgent redesign & recovery opportunity"
+        pitch = "Listed website is unreachable/broken — urgent redesign & recovery opportunity"
     elif issues:
         score += min(24, 9 * len(issues))
         top_issues = " & ".join(issues[:2])
@@ -145,13 +220,12 @@ def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
             pitch = f"Active {tech or 'website'} — pitch custom portal, booking/CRM integration, or redesign"
     else:
         score += 10
-        pitch = f"Active listing — run Website Audit to uncover technical upgrade angles"
+        pitch = "Active listing — run Website Audit to uncover technical upgrade angles"
 
     return max(10, min(100, score)), pitch
 
 
 def classify_record_offline(rec: dict[str, Any]) -> dict[str, Any]:
-    """Fast zero-network classification of website type, initial audit status, and pitch."""
     website = (rec.get("website") or "").strip()
     if not website:
         rec["website_type"] = "None"
@@ -177,20 +251,19 @@ def classify_record_offline(rec: dict[str, Any]) -> dict[str, Any]:
                     rec["website_issues"] = ["HTTP Only (No SSL)"]
             rec.setdefault("website_tech", "")
 
+    rec.setdefault("social_links", {})
+    if not rec.get("emails_list"):
+        rec["email_verified"] = "No Email"
+    else:
+        rec.setdefault("email_verified", "Unverified")
+
     score, pitch = compute_pitch_and_score(rec)
     rec["opportunity_score"] = score
     rec["pitch_angle"] = pitch
     return rec
 
 
-def audit_single_url(url: str, timeout: float = 6.0) -> dict[str, Any]:
-    """Inspect a live business website for SSL, speed, reachability, mobile viewport, and tech stack."""
-    issues: list[str] = []
-    tech = ""
-    load_ms = None
-    final_url = url
-    status_code = None
-
+def _fetch_html(url: str, timeout: float = 5.5, verify_ssl: bool = True) -> tuple[str, str, dict[str, str], int]:
     req = urllib.request.Request(
         url,
         headers={
@@ -198,52 +271,55 @@ def audit_single_url(url: str, timeout: float = 6.0) -> dict[str, Any]:
             "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
         },
     )
+    ctx = ssl.create_default_context() if verify_ssl else ssl._create_unverified_context()
+    with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        status_code = getattr(resp, "status", 200)
+        final_url = resp.geturl() or url
+        headers_map = {k.lower(): v for k, v in resp.headers.items()}
+        html = resp.read(140_000).decode("utf-8", errors="ignore")
+        return html, final_url, headers_map, status_code
 
+
+def audit_single_url(url: str, timeout: float = 5.5) -> dict[str, Any]:
+    """Audit homepage + crawl up to 2 contact/about subpages for extra emails & social links."""
+    issues: list[str] = []
+    tech = ""
     t0 = time.monotonic()
     ssl_failed = False
-    html = ""
-    headers_map: dict[str, str] = {}
 
     try:
-        ctx = ssl.create_default_context()
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
-            status_code = getattr(resp, "status", 200)
-            final_url = resp.geturl() or url
-            headers_map = {k.lower(): v for k, v in resp.headers.items()}
-            raw = resp.read(140_000)
-            html = raw.decode("utf-8", errors="ignore")
+        html, final_url, headers_map, status_code = _fetch_html(url, timeout=timeout, verify_ssl=True)
     except ssl.SSLError:
         ssl_failed = True
         issues.append("SSL Certificate Error")
         try:
-            unverified = ssl._create_unverified_context()
-            with urllib.request.urlopen(req, timeout=timeout, context=unverified) as resp:
-                status_code = getattr(resp, "status", 200)
-                final_url = resp.geturl() or url
-                headers_map = {k.lower(): v for k, v in resp.headers.items()}
-                html = resp.read(140_000).decode("utf-8", errors="ignore")
+            html, final_url, headers_map, status_code = _fetch_html(url, timeout=timeout, verify_ssl=False)
         except Exception:
             return {
                 "website_audit_status": "Broken / Unreachable",
                 "website_issues": ["SSL Error / Unreachable"],
                 "website_tech": "",
                 "website_load_ms": None,
+                "extra_emails": [],
+                "social_links": {},
             }
     except urllib.error.HTTPError as he:
-        status_code = he.code
         if he.code in (403, 406, 429):
-            # Bot-protected live site (e.g. Cloudflare) — still alive
             return {
                 "website_audit_status": "Healthy",
                 "website_issues": ["HTTP Only"] if url.lower().startswith("http://") else [],
                 "website_tech": "Protected Web",
                 "website_load_ms": int((time.monotonic() - t0) * 1000),
+                "extra_emails": [],
+                "social_links": {},
             }
         return {
             "website_audit_status": "Broken / Unreachable",
             "website_issues": [f"HTTP {he.code} Error"],
             "website_tech": "",
             "website_load_ms": int((time.monotonic() - t0) * 1000),
+            "extra_emails": [],
+            "social_links": {},
         }
     except Exception:
         return {
@@ -251,10 +327,11 @@ def audit_single_url(url: str, timeout: float = 6.0) -> dict[str, Any]:
             "website_issues": ["Site Unreachable / Timeout"],
             "website_tech": "",
             "website_load_ms": None,
+            "extra_emails": [],
+            "social_links": {},
         }
 
     load_ms = int((time.monotonic() - t0) * 1000)
-
     if final_url.lower().startswith("http://"):
         issues.append("No HTTPS")
     if load_ms > 3500:
@@ -263,8 +340,41 @@ def audit_single_url(url: str, timeout: float = 6.0) -> dict[str, Any]:
         issues.append("Not Mobile-Friendly")
 
     tech = detect_tech_stack(html, headers_map) if html else ""
-    has_booking = bool(BOOKING_RE.search(html)) if html else False
-    has_wa = bool(WHATSAPP_RE.search(html)) if html else False
+    all_html = html
+    extra_emails = extract_emails_from_html(html)
+    socials = extract_social_links(html)
+
+    # Multi-page crawl: follow up to 2 internal contact/about links to find hidden emails & socials
+    base_host = (urlparse(final_url).hostname or "").lower()
+    subpage_candidates: list[str] = []
+    seen_sub: set[str] = set()
+    for href in HREF_RE.findall(html):
+        low = href.lower()
+        if any(h in low for h in CONTACT_PATH_HINTS):
+            full = urljoin(final_url, href)
+            parsed = urlparse(full)
+            if parsed.scheme in {"http", "https"} and (parsed.hostname or "").lower() == base_host:
+                norm = f"{parsed.scheme}://{parsed.netloc}{parsed.path}"
+                if norm not in seen_sub and norm.rstrip("/") != final_url.rstrip("/"):
+                    seen_sub.add(norm)
+                    subpage_candidates.append(norm)
+                    if len(subpage_candidates) >= 2:
+                        break
+
+    for sub_url in subpage_candidates:
+        try:
+            sub_html, _, _, _ = _fetch_html(sub_url, timeout=4.0, verify_ssl=not ssl_failed)
+            all_html += "\n" + sub_html
+            for em in extract_emails_from_html(sub_html):
+                if em not in extra_emails:
+                    extra_emails.append(em)
+            for k, v in extract_social_links(sub_html).items():
+                socials.setdefault(k, v)
+        except Exception:
+            continue
+
+    has_booking = bool(BOOKING_RE.search(all_html)) if all_html else False
+    has_wa = bool(WHATSAPP_RE.search(all_html)) if all_html else False
     if html and not has_booking and not has_wa:
         issues.append("No Booking / WhatsApp Widget")
 
@@ -275,6 +385,8 @@ def audit_single_url(url: str, timeout: float = 6.0) -> dict[str, Any]:
         "website_tech": tech,
         "website_load_ms": load_ms,
         "http_status": status_code,
+        "extra_emails": extra_emails,
+        "social_links": socials,
     }
 
 
@@ -283,7 +395,7 @@ def audit_leads_batch(
     max_workers: int = 8,
     progress_cb: Callable[[int, int, str], None] | None = None,
 ) -> list[dict[str, Any]]:
-    """Classify all leads and concurrently audit real websites."""
+    """Classify all leads, deep-crawl websites for contacts/socials, and verify MX records."""
     targets: list[int] = []
     for idx, rec in enumerate(leads):
         classify_record_offline(rec)
@@ -294,23 +406,42 @@ def audit_leads_batch(
     done = 0
     if targets:
         with ThreadPoolExecutor(max_workers=max_workers) as pool:
-            future_map = {
-                pool.submit(audit_single_url, leads[i]["website"]): i for i in targets
-            }
+            future_map = {pool.submit(audit_single_url, leads[i]["website"]): i for i in targets}
             for fut in as_completed(future_map):
                 idx = future_map[fut]
                 rec = leads[idx]
                 try:
                     res = fut.result()
+                    extra_emails = res.pop("extra_emails", [])
+                    socials = res.pop("social_links", {})
                     rec.update(res)
+                    if socials:
+                        merged_soc = dict(rec.get("social_links") or {})
+                        merged_soc.update(socials)
+                        rec["social_links"] = merged_soc
+                    if extra_emails:
+                        cur_emails = list(rec.get("emails_list") or [])
+                        for em in extra_emails:
+                            if em not in cur_emails:
+                                cur_emails.append(em)
+                        rec["emails_list"] = cur_emails
+                        rec["emails"] = ", ".join(cur_emails)
                 except Exception:
                     rec["website_audit_status"] = "Broken / Unreachable"
                     rec["website_issues"] = ["Audit Failed"]
-                score, pitch = compute_pitch_and_score(rec)
-                rec["opportunity_score"] = score
-                rec["pitch_angle"] = pitch
                 done += 1
                 if progress_cb:
                     progress_cb(done, total, rec.get("business_name", ""))
+
+    # Verify MX records for all leads that have an email
+    for rec in leads:
+        emails = rec.get("emails_list") or []
+        if emails:
+            rec["email_verified"] = verify_email_domain_mx(emails[0])
+        else:
+            rec["email_verified"] = "No Email"
+        score, pitch = compute_pitch_and_score(rec)
+        rec["opportunity_score"] = score
+        rec["pitch_angle"] = pitch
 
     return leads
