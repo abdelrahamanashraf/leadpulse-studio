@@ -160,10 +160,7 @@ def extract_clean_emails(raw: Any) -> list[str]:
             if cleaned.startswith("mailto:"):
                 cleaned = cleaned[7:]
             if EMAIL_RE.match(cleaned):
-                domain = cleaned.split("@", 1)[1]
-                if domain not in IGNORED_EMAIL_DOMAINS and not cleaned.endswith(
-                    (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
-                ):
+                if not audit_websites.is_junk_email(cleaned):
                     candidates.append(cleaned)
     seen: set[str] = set()
     unique: list[str] = []
@@ -546,8 +543,11 @@ def merge_leads(
             key_to_idx.setdefault(key, idx)
 
     for rec in existing:
-        if "emails_list" not in rec:
-            rec["emails_list"] = extract_clean_emails(rec.get("emails"))
+        rec["emails_list"] = extract_clean_emails(
+            rec.get("emails_list") if "emails_list" in rec else rec.get("emails")
+        )
+        if not rec["emails_list"]:
+            rec["email_verified"] = "No Email"
         rec["emails"] = ", ".join(rec["emails_list"])
         rec["phone_norm"] = normalize_phone(rec.get("phone"))
         rec["category_group"] = rec.get("category_group") or classify_category_group(
@@ -1025,7 +1025,10 @@ def main() -> None:
         raw_dir = DATA_DIR / "raw"
         if raw_dir.exists():
             files = sorted(
-                p for p in raw_dir.iterdir() if p.suffix.lower() in {".json", ".jsonl", ".csv"}
+                p
+                for p in raw_dir.iterdir()
+                if p.suffix.lower() in {".json", ".jsonl", ".csv"}
+                and not p.name.endswith(".resume.json")
             )
 
     stats = process_files(

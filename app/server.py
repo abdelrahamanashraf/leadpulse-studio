@@ -382,7 +382,7 @@ class ScanManager:
                     lang,
                     "-resume",
                     "-exit-on-inactivity",
-                    "2m",
+                    "45s",
                 ]
                 if geo_opts.get("use_nearby"):
                     lat = geo_opts["lat"]
@@ -418,11 +418,26 @@ class ScanManager:
                     self.current_proc = proc
 
                 assert proc.stdout is not None
-                for line in proc.stdout:
-                    low = line.lower()
-                    if "places found" in low or "processing email" in low or "error" in low:
-                        self.broadcast("log", {"message": line.strip()[:160]})
-                proc.wait()
+                # Safety watchdog: terminate if a single query runs > 240s so grid sweeps never hang
+                def _watchdog(p: subprocess.Popen, qname: str) -> None:
+                    if p.poll() is None:
+                        self.broadcast("log", {"message": f"Watchdog timeout reached for {qname} — finalizing collected leads…"})
+                        try:
+                            p.terminate()
+                        except OSError:
+                            pass
+
+                wd = threading.Timer(240.0, _watchdog, args=(proc, query))
+                wd.daemon = True
+                wd.start()
+                try:
+                    for line in proc.stdout:
+                        low = line.lower()
+                        if "places found" in low or "processing email" in low or "error" in low:
+                            self.broadcast("log", {"message": line.strip()[:160]})
+                    proc.wait()
+                finally:
+                    wd.cancel()
 
                 try:
                     input_path.unlink(missing_ok=True)
@@ -736,7 +751,10 @@ class AppHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/reprocess":
             months = max(1, min(24, int(body.get("months", 6))))
             raw_files = sorted(
-                p for p in RAW_DIR.iterdir() if p.suffix.lower() in {".json", ".jsonl", ".csv"}
+                p
+                for p in RAW_DIR.iterdir()
+                if p.suffix.lower() in {".json", ".jsonl", ".csv"}
+                and not p.name.endswith(".resume.json")
             ) if RAW_DIR.exists() else []
             with MASTER_LOCK:
                 stats = process_leads.process_files(raw_files, rebuild=True, lookback_months=months)

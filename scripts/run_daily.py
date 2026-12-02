@@ -179,7 +179,10 @@ def main() -> int:
 
     if args.reprocess:
         raw_files = sorted(
-            p for p in RAW_DIR.iterdir() if p.suffix.lower() in {".json", ".jsonl", ".csv"}
+            p
+            for p in RAW_DIR.iterdir()
+            if p.suffix.lower() in {".json", ".jsonl", ".csv"}
+            and not p.name.endswith(".resume.json")
         ) if RAW_DIR.exists() else []
         stats = process_leads.process_files(raw_files, rebuild=True)
         print("Reprocessed exports:", json.dumps(stats, indent=2))

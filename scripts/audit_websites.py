@@ -62,6 +62,32 @@ IGNORED_EMAIL_DOMAINS = {
 }
 CONTACT_PATH_HINTS = ("contact", "about", "اتصل", "تواصل")
 
+# Placeholder / template addresses that appear in website themes and contact-form examples
+JUNK_EMAIL_LOCAL_PARTS = {
+    "name", "yourname", "your.name", "your", "youremail", "your.email", "email",
+    "example", "test", "testing", "user", "username", "someone", "somebody",
+    "johndoe", "john.doe", "janedoe", "jane.doe", "john", "jane", "firstname",
+    "first.last", "firstname.lastname", "noreply", "no-reply", "donotreply",
+    "mail", "address", "xxx", "abc", "demo", "sample",
+}
+
+
+def is_junk_email(email: str) -> bool:
+    """Return True for placeholder, template, asset-filename, or ignored-domain addresses."""
+    if not email or "@" not in email:
+        return True
+    local, domain = email.lower().rsplit("@", 1)
+    if domain in IGNORED_EMAIL_DOMAINS:
+        return True
+    if local in JUNK_EMAIL_LOCAL_PARTS:
+        return True
+    if email.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".css", ".js")):
+        return True
+    # Long hex-like local parts are usually tracking IDs (e.g. Sentry DSNs)
+    if len(local) >= 24 and re.fullmatch(r"[0-9a-f]+", local):
+        return True
+    return False
+
 _MX_CACHE: dict[str, str] = {}
 
 
@@ -109,7 +135,7 @@ def extract_emails_from_html(html: str) -> list[str]:
         if em in seen:
             continue
         domain = em.split("@", 1)[1]
-        if domain in IGNORED_EMAIL_DOMAINS or em.endswith((".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".css", ".js")):
+        if is_junk_email(em):
             continue
         seen.add(em)
         found.append(em)

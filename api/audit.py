@@ -30,7 +30,24 @@ WHATSAPP_RE = re.compile(r"wa\.me/|api\.whatsapp\.com|whatsapp", re.IGNORECASE)
 BOOKING_RE = re.compile(r"calendly|book\s+now|appointment|online\s+booking|احجز|حجز", re.IGNORECASE)
 EMAIL_RE = re.compile(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,10}")
 HREF_RE = re.compile(r'href=["\']([^"\'#]+)["\']', re.IGNORECASE)
-IGNORED_DOMAINS = {"example.com", "sentry.io", "wixpress.com", "domain.com", "wordpress.org", "w3.org"}
+IGNORED_DOMAINS = {"example.com", "sentry.io", "wixpress.com", "domain.com", "wordpress.org", "w3.org", "email.com", "yoursite.com"}
+JUNK_LOCAL = {
+    "name", "yourname", "your.name", "your", "youremail", "your.email", "email",
+    "example", "test", "testing", "user", "username", "someone", "somebody",
+    "johndoe", "john.doe", "janedoe", "jane.doe", "john", "jane", "firstname",
+    "noreply", "no-reply", "donotreply", "mail", "address", "xxx", "abc", "demo", "sample",
+}
+
+
+def is_junk_email(email: str) -> bool:
+    if not email or "@" not in email:
+        return True
+    local, domain = email.lower().rsplit("@", 1)
+    return (
+        domain in IGNORED_DOMAINS
+        or local in JUNK_LOCAL
+        or email.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".css", ".js"))
+    )
 
 
 def detect_social(url: str) -> str | None:
@@ -47,7 +64,7 @@ def verify_domain(email: str) -> str:
     dom = email.split("@", 1)[1].strip().lower()
     try:
         socket.getaddrinfo(dom, 443)
-        return "Verified (MX)"
+        return "Domain Active"
     except OSError:
         return "Invalid Domain"
 
@@ -79,7 +96,7 @@ def audit_url(url: str) -> dict[str, Any]:
 
     low = html.lower()
     tech = "WordPress" if ("wp-content" in low or "wordpress" in low) else ("Wix" if "wix.com" in low else ("Shopify" if "shopify" in low else "Custom Web"))
-    emails = [e.lower() for e in EMAIL_RE.findall(html) if e.split("@", 1)[1].lower() not in IGNORED_DOMAINS and not e.lower().endswith((".png", ".jpg", ".svg", ".webp"))]
+    emails = [e.lower() for e in EMAIL_RE.findall(html) if not is_junk_email(e)]
     return {
         "website_audit_status": "Needs Upgrade" if issues else "Healthy",
         "website_issues": issues,
@@ -110,7 +127,7 @@ def run_batch(leads: list[dict[str, Any]]) -> list[dict[str, Any]]:
             res = f.result()
             extra = res.pop("extra_emails", [])
             rec.update(res)
-            cur = list(rec.get("emails_list") or [])
+            cur = [e for e in (rec.get("emails_list") or []) if not is_junk_email(e)]
             for em in extra:
                 if em not in cur:
                     cur.append(em)
