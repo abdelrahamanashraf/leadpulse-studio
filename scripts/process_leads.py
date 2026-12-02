@@ -36,6 +36,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import audit_websites  # noqa: E402
 import export_visual_report  # noqa: E402
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -77,10 +78,14 @@ EXPORT_COLUMNS = [
     ("business_name", "Business Name"),
     ("category_group", "Category Group"),
     ("category", "Google Category"),
+    ("crm_status", "CRM Status"),
+    ("opportunity_score", "Opportunity Score"),
+    ("pitch_angle", "Pitch Angle"),
+    ("website_type", "Website Type"),
+    ("website_audit_status", "Website Audit"),
     ("freshness_status", "Freshness (6m)"),
     ("freshness_score", "Freshness Score"),
     ("earliest_review_date", "Earliest Review"),
-    ("freshness_reason", "Freshness Evidence"),
     ("lead_segment", "Outreach Segment"),
     ("emails", "Email(s)"),
     ("phone", "Phone"),
@@ -88,10 +93,10 @@ EXPORT_COLUMNS = [
     ("rating", "Rating"),
     ("review_count", "Reviews"),
     ("address", "Address"),
+    ("notes", "Notes"),
     ("query", "Source Query"),
     ("maps_link", "Google Maps Link"),
     ("place_id", "Place ID"),
-    ("first_seen", "First Seen"),
 ]
 
 
@@ -404,7 +409,7 @@ def normalize_record(
     now_date = now_dt.strftime("%Y-%m-%d")
     cat_group = classify_category_group(category, query)
 
-    return {
+    rec = {
         "business_name": title,
         "category": category,
         "category_group": cat_group,
@@ -430,9 +435,13 @@ def normalize_record(
         "freshness_status": fresh_status,
         "freshness_score": fresh_score,
         "freshness_reason": fresh_reason,
+        "crm_status": "New",
+        "notes": "",
+        "follow_up_date": "",
         "first_seen": now_date,
         "last_seen": now_date,
     }
+    return audit_websites.classify_record_offline(rec)
 
 
 def compute_keys(rec: dict[str, Any]) -> list[str]:
@@ -456,15 +465,16 @@ def compute_keys(rec: dict[str, Any]) -> list[str]:
 
 def assign_segment(rec: dict[str, Any]) -> str:
     has_email = bool(rec.get("emails_list"))
-    has_website = bool(rec.get("website"))
+    wtype = rec.get("website_type") or ("None" if not rec.get("website") else "Website")
+    has_real_website = wtype == "Website"
     has_phone = bool(rec.get("phone"))
     if has_email:
         return "Has Email"
-    if has_phone and not has_website:
+    if has_phone and not has_real_website:
         return "Phone Only - No Website (Hot)"
-    if has_phone and has_website:
+    if has_phone and has_real_website:
         return "Phone Only - Website Has No Email"
-    if not has_website:
+    if not has_real_website:
         return "No Website / No Phone"
     return "Website Only - No Contact"
 
@@ -552,6 +562,10 @@ def merge_leads(
         rec["freshness_status"] = fs
         rec["freshness_score"] = fsc
         rec["freshness_reason"] = fr
+        rec.setdefault("crm_status", "New")
+        rec.setdefault("notes", "")
+        rec.setdefault("follow_up_date", "")
+        audit_websites.classify_record_offline(rec)
         rec["lead_segment"] = assign_segment(rec)
         register(rec)
 
@@ -634,6 +648,10 @@ def merge_leads(
             cur["freshness_reason"] = fr
             cur["phone_norm"] = normalize_phone(cur.get("phone"))
             cur["last_seen"] = rec.get("last_seen", cur.get("last_seen", ""))
+            cur.setdefault("crm_status", "New")
+            cur.setdefault("notes", "")
+            cur.setdefault("follow_up_date", "")
+            audit_websites.classify_record_offline(cur)
             cur["lead_segment"] = assign_segment(cur)
 
             for key in compute_keys(cur):
@@ -722,24 +740,28 @@ def style_lead_sheet(ws, rows: list[dict[str, Any]], header_hex: str) -> None:
     ws.auto_filter.ref = f"A1:{last_col}{max(len(rows) + 1, 1)}"
 
     preferred_widths = {
-        "business_name": 32,
-        "category_group": 22,
-        "category": 24,
-        "freshness_status": 24,
+        "business_name": 30,
+        "category_group": 21,
+        "category": 22,
+        "crm_status": 14,
+        "opportunity_score": 16,
+        "pitch_angle": 48,
+        "website_type": 18,
+        "website_audit_status": 22,
+        "freshness_status": 23,
         "freshness_score": 15,
-        "earliest_review_date": 16,
-        "freshness_reason": 44,
-        "lead_segment": 30,
-        "emails": 34,
-        "phone": 18,
-        "website": 34,
+        "earliest_review_date": 15,
+        "lead_segment": 28,
+        "emails": 32,
+        "phone": 17,
+        "website": 32,
         "rating": 9,
         "review_count": 10,
-        "address": 40,
-        "query": 26,
-        "maps_link": 22,
-        "place_id": 22,
-        "first_seen": 13,
+        "address": 36,
+        "notes": 28,
+        "query": 24,
+        "maps_link": 20,
+        "place_id": 20,
     }
     for col_idx, (key, _) in enumerate(EXPORT_COLUMNS, start=1):
         ws.column_dimensions[get_column_letter(col_idx)].width = preferred_widths.get(key, 18)
@@ -903,8 +925,25 @@ def process_files(
     default_query: str = "",
     rebuild: bool = False,
     lookback_months: int = 6,
+    run_audit: bool = False,
 ) -> dict[str, int]:
-    existing = [] if rebuild else load_master()
+    prev_master = load_master()
+    # Preserve CRM notes/status and prior audit results even when rebuilding from raw files
+    saved_meta: dict[str, dict[str, Any]] = {}
+    for rec in prev_master:
+        meta = {
+            "crm_status": rec.get("crm_status", "New"),
+            "notes": rec.get("notes", ""),
+            "follow_up_date": rec.get("follow_up_date", ""),
+            "website_audit_status": rec.get("website_audit_status"),
+            "website_issues": rec.get("website_issues"),
+            "website_tech": rec.get("website_tech"),
+            "website_load_ms": rec.get("website_load_ms"),
+        }
+        for k in compute_keys(rec):
+            saved_meta[k] = meta
+
+    existing = [] if rebuild else prev_master
     incoming: list[dict[str, Any]] = []
     for path in raw_files:
         inferred_query = default_query
@@ -915,6 +954,32 @@ def process_files(
         incoming.extend(load_raw_file(path, default_query=inferred_query, lookback_months=lookback_months))
 
     merged, added, updated = merge_leads(existing, incoming, lookback_months=lookback_months)
+
+    if rebuild and saved_meta:
+        for rec in merged:
+            for k in compute_keys(rec):
+                if k in saved_meta:
+                    m = saved_meta[k]
+                    if m.get("crm_status"):
+                        rec["crm_status"] = m["crm_status"]
+                    if m.get("notes"):
+                        rec["notes"] = m["notes"]
+                    if m.get("follow_up_date"):
+                        rec["follow_up_date"] = m["follow_up_date"]
+                    if m.get("website_audit_status") and m["website_audit_status"] not in {"Not Audited", "No Website", "Social / Directory Only"}:
+                        rec["website_audit_status"] = m["website_audit_status"]
+                        rec["website_issues"] = m.get("website_issues") or []
+                        rec["website_tech"] = m.get("website_tech") or ""
+                        rec["website_load_ms"] = m.get("website_load_ms")
+                    audit_websites.classify_record_offline(rec)
+                    rec["lead_segment"] = assign_segment(rec)
+                    break
+
+    if run_audit:
+        audit_websites.audit_leads_batch(merged)
+        for rec in merged:
+            rec["lead_segment"] = assign_segment(rec)
+
     stats = export_all(merged, lookback_months=lookback_months)
     stats["raw_loaded"] = len(incoming)
     stats["added"] = added
@@ -925,12 +990,13 @@ def process_files(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Deduplicate Google Maps results, detect businesses newer than N months, and export Excel + animated HTML report."
+        description="Deduplicate Google Maps results, detect businesses newer than N months, audit websites, and export Excel + visual HTML."
     )
     parser.add_argument("files", nargs="*", type=Path, help="Raw JSON/JSONL/CSV files to ingest.")
     parser.add_argument("--query", default="", help="Source query label.")
     parser.add_argument("--months", type=int, default=6, help="Freshness lookback window in months (default: 6).")
     parser.add_argument("--rebuild", action="store_true", help="Rebuild from all files in data/raw/.")
+    parser.add_argument("--audit", action="store_true", help="Run live HTTP/SSL/mobile website health audit on all leads.")
     args = parser.parse_args()
 
     files = list(args.files)
@@ -941,7 +1007,13 @@ def main() -> None:
                 p for p in raw_dir.iterdir() if p.suffix.lower() in {".json", ".jsonl", ".csv"}
             )
 
-    stats = process_files(files, default_query=args.query, rebuild=args.rebuild, lookback_months=args.months)
+    stats = process_files(
+        files,
+        default_query=args.query,
+        rebuild=args.rebuild,
+        lookback_months=args.months,
+        run_audit=args.audit,
+    )
     print(json.dumps(stats, indent=2))
 
 

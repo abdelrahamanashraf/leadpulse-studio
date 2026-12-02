@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""LeadPulse Studio — Local visual web app for discovering businesses newer than
-6 months across all categories and exporting animated HTML reports + Excel workbooks.
+"""LeadPulse Studio — Local iOS Liquid Glass web app for discovering businesses
+newer than 6 months across all categories (English + Arabic), auditing websites,
+tracking outreach CRM status, and exporting visual HTML reports + Excel workbooks.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
+from collections import Counter
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -30,22 +31,23 @@ OUTPUT_DIR = BASE_DIR / "output"
 LOGS_DIR = BASE_DIR / "logs"
 
 sys.path.insert(0, str(SCRIPTS_DIR))
-import process_leads  # noqa: E402
+import audit_websites  # noqa: E402
 import export_visual_report  # noqa: E402
+import process_leads  # noqa: E402
 
 CATEGORY_CATALOG: list[dict[str, Any]] = [
-    {"id": "healthcare", "name": "Healthcare & Clinics", "icon": "🏥", "terms": ["dental clinic", "dermatology clinic", "medical clinic", "physiotherapy clinic"]},
-    {"id": "real_estate", "name": "Real Estate", "icon": "🏢", "terms": ["real estate agency", "real estate broker", "property management"]},
-    {"id": "food", "name": "Food & Beverage", "icon": "🍽️", "terms": ["restaurant", "specialty coffee shop", "bakery"]},
-    {"id": "fitness", "name": "Fitness & Wellness", "icon": "💪", "terms": ["gym fitness center", "pilates studio", "wellness center"]},
-    {"id": "beauty", "name": "Beauty & Salons", "icon": "✂️", "terms": ["beauty salon", "barber shop", "spa"]},
-    {"id": "auto", "name": "Auto & Transport", "icon": "🚗", "terms": ["car service center", "car detailing", "auto repair"]},
-    {"id": "retail", "name": "Retail & Boutiques", "icon": "🛍️", "terms": ["clothing boutique", "furniture store", "home decor shop"]},
-    {"id": "education", "name": "Education & Training", "icon": "🎓", "terms": ["training center", "nursery", "language academy"]},
-    {"id": "tech", "name": "Tech & Agencies", "icon": "💻", "terms": ["marketing agency", "software company", "creative studio"]},
-    {"id": "hospitality", "name": "Hospitality & Hotels", "icon": "🏨", "terms": ["boutique hotel", "travel agency", "serviced apartments"]},
-    {"id": "professional", "name": "Professional Services", "icon": "⚖️", "terms": ["law firm", "accounting firm", "business consultancy"]},
-    {"id": "home", "name": "Home & Construction", "icon": "🏗️", "terms": ["interior design studio", "contracting company", "cleaning service"]},
+    {"id": "healthcare", "name": "Healthcare & Clinics", "terms": ["dental clinic", "dermatology clinic", "medical clinic", "physiotherapy clinic"], "terms_ar": ["عيادة اسنان", "عيادة جلدية", "مركز طبي", "علاج طبيعي"]},
+    {"id": "real_estate", "name": "Real Estate", "terms": ["real estate agency", "real estate broker", "property management"], "terms_ar": ["شركة عقارات", "وسيط عقاري", "تسويق عقاري"]},
+    {"id": "food", "name": "Food & Beverage", "terms": ["restaurant", "specialty coffee shop", "bakery"], "terms_ar": ["مطعم", "كافيه", "مخبز وحلواني"]},
+    {"id": "fitness", "name": "Fitness & Wellness", "terms": ["gym fitness center", "pilates studio", "wellness center"], "terms_ar": ["جيم", "نادي رياضي", "مركز لياقة"]},
+    {"id": "beauty", "name": "Beauty & Salons", "terms": ["beauty salon", "barber shop", "spa"], "terms_ar": ["بيوتي سنتر", "صالون تجميل", "حلاق رجالي"]},
+    {"id": "auto", "name": "Auto & Transport", "terms": ["car service center", "car detailing", "auto repair"], "terms_ar": ["مركز صيانة سيارات", "عناية بالسيارات", "ميكانيكي سيارات"]},
+    {"id": "retail", "name": "Retail & Boutiques", "terms": ["clothing boutique", "furniture store", "home decor shop"], "terms_ar": ["متجر ملابس", "معرض اثاث", "ديكور منزلي"]},
+    {"id": "education", "name": "Education & Training", "terms": ["training center", "nursery", "language academy"], "terms_ar": ["مركز تدريب", "حضانة", "اكاديمية لغات"]},
+    {"id": "tech", "name": "Tech & Agencies", "terms": ["marketing agency", "software company", "creative studio"], "terms_ar": ["شركة تسويق", "شركة برمجة", "وكالة دعاية واعلان"]},
+    {"id": "hospitality", "name": "Hospitality & Hotels", "terms": ["boutique hotel", "travel agency", "serviced apartments"], "terms_ar": ["فندق", "شركة سياحة", "شقق فندقية"]},
+    {"id": "professional", "name": "Professional Services", "terms": ["law firm", "accounting firm", "business consultancy"], "terms_ar": ["مكتب محاماة", "مكتب محاسبة", "استشارات اعمال"]},
+    {"id": "home", "name": "Home & Construction", "terms": ["interior design studio", "contracting company", "cleaning service"], "terms_ar": ["شركة تشطيبات وديكور", "شركة مقاولات", "شركة نظافة"]},
 ]
 
 DEFAULT_LOCATIONS = [
@@ -59,9 +61,25 @@ DEFAULT_LOCATIONS = [
     "Dokki Giza",
 ]
 
+ARABIC_LOCATION_MAP = {
+    "maadi cairo": "المعادي القاهرة",
+    "new cairo": "التجمع الخامس القاهرة الجديدة",
+    "nasr city cairo": "مدينة نصر القاهرة",
+    "heliopolis cairo": "مصر الجديدة القاهرة",
+    "zamalek cairo": "الزمالك القاهرة",
+    "sheikh zayed giza": "الشيخ زايد الجيزة",
+    "6th of october giza": "6 اكتوبر الجيزة",
+    "dokki giza": "الدقي الجيزة",
+    "mohandessin giza": "المهندسين الجيزة",
+    "alexandria egypt": "الاسكندرية مصر",
+}
+
+VALID_CRM_STATUSES = {"New", "Contacted", "Replied", "Meeting", "Won", "Skipped"}
+MASTER_LOCK = threading.Lock()
+
 
 class ScanManager:
-    """Runs multi-category scraping jobs in the background and streams SSE updates."""
+    """Runs multi-category scraping & website audit jobs in the background and streams SSE updates."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -70,6 +88,7 @@ class ScanManager:
         self.current_proc: subprocess.Popen | None = None
         self.status: dict[str, Any] = {
             "running": False,
+            "mode": "idle",
             "completed_queries": 0,
             "total_queries": 0,
             "current_query": "",
@@ -82,7 +101,7 @@ class ScanManager:
         self._subscribers: list[queue.Queue[dict[str, Any]]] = []
 
     def subscribe(self) -> queue.Queue[dict[str, Any]]:
-        q: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=100)
+        q: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=120)
         with self._lock:
             self._subscribers.append(q)
         return q
@@ -107,7 +126,7 @@ class ScanManager:
     def start_scan(self, payload: dict[str, Any]) -> tuple[bool, str]:
         with self._lock:
             if self.running:
-                return False, "A scan is already running."
+                return False, "A task is already running."
 
             cat_ids = payload.get("categories") or []
             locations = [loc.strip() for loc in (payload.get("locations") or []) if str(loc).strip()]
@@ -117,8 +136,10 @@ class ScanManager:
             months = max(1, min(24, int(payload.get("months", 6))))
             extract_emails = bool(payload.get("extract_emails", True))
             extra_reviews = bool(payload.get("extra_reviews", True))
+            include_arabic = bool(payload.get("include_arabic", False))
+            auto_audit = bool(payload.get("auto_audit", True))
 
-            queries: list[str] = []
+            queries: list[tuple[str, str]] = []  # (query_text, lang)
             if cat_ids and locations:
                 cat_map = {c["id"]: c for c in CATEGORY_CATALOG}
                 for cid in cat_ids:
@@ -127,17 +148,23 @@ class ScanManager:
                         continue
                     for term in cat["terms"][:terms_per_cat]:
                         for loc in locations:
-                            queries.append(f"{term} {loc}")
-            queries.extend(custom_queries)
+                            queries.append((f"{term} {loc}", "en"))
+                    if include_arabic:
+                        for term_ar in cat.get("terms_ar", [])[:terms_per_cat]:
+                            for loc in locations:
+                                loc_ar = ARABIC_LOCATION_MAP.get(loc.lower(), loc)
+                                queries.append((f"{term_ar} {loc_ar}", "ar"))
+            for q in custom_queries:
+                has_ar = any("\u0600" <= ch <= "\u06ff" for ch in q)
+                queries.append((q, "ar" if has_ar else "en"))
 
-            # Deduplicate query list while preserving order
             seen = set()
-            unique_queries = []
-            for q in queries:
+            unique_queries: list[tuple[str, str]] = []
+            for q, lang in queries:
                 ql = q.lower()
                 if ql not in seen:
                     seen.add(ql)
-                    unique_queries.append(q)
+                    unique_queries.append((q, lang))
 
             if not unique_queries:
                 return False, "Select at least one category + location, or enter a custom query."
@@ -146,9 +173,10 @@ class ScanManager:
             self.stop_requested = False
             self.status = {
                 "running": True,
+                "mode": "scan",
                 "completed_queries": 0,
                 "total_queries": len(unique_queries),
-                "current_query": unique_queries[0],
+                "current_query": unique_queries[0][0],
                 "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                 "last_finished_at": self.status.get("last_finished_at"),
                 "added_this_run": 0,
@@ -157,12 +185,35 @@ class ScanManager:
             }
 
         t = threading.Thread(
-            target=self._run_worker,
-            args=(unique_queries, depth, months, extract_emails, extra_reviews),
+            target=self._run_scan_worker,
+            args=(unique_queries, depth, months, extract_emails, extra_reviews, auto_audit),
             daemon=True,
         )
         t.start()
         return True, f"Started scan for {len(unique_queries)} queries."
+
+    def start_audit(self, months: int = 6) -> tuple[bool, str]:
+        with self._lock:
+            if self.running:
+                return False, "Another task is already running."
+            self.running = True
+            self.stop_requested = False
+            self.status = {
+                "running": True,
+                "mode": "audit",
+                "completed_queries": 0,
+                "total_queries": 0,
+                "current_query": "Auditing business websites…",
+                "started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "last_finished_at": self.status.get("last_finished_at"),
+                "added_this_run": 0,
+                "new_6m_this_run": 0,
+                "last_error": "",
+            }
+
+        t = threading.Thread(target=self._run_audit_worker, args=(months,), daemon=True)
+        t.start()
+        return True, "Started live website health audit."
 
     def stop_scan(self) -> None:
         with self._lock:
@@ -172,22 +223,56 @@ class ScanManager:
                     self.current_proc.terminate()
                 except OSError:
                     pass
-        self.broadcast("log", {"message": "Stop requested — finishing cleanly..."})
+        self.broadcast("log", {"message": "Stop requested — finishing cleanly…"})
 
-    def _run_worker(
+    def _run_audit_worker(self, months: int) -> None:
+        self.broadcast("status", dict(self.status))
+        try:
+            with MASTER_LOCK:
+                leads = process_leads.load_master()
+
+            def on_prog(done: int, total: int, name: str) -> None:
+                with self._lock:
+                    self.status["completed_queries"] = done
+                    self.status["total_queries"] = total
+                    self.status["current_query"] = f"Auditing {name}"
+                self.broadcast("status", dict(self.status))
+                self.broadcast("log", {"message": f"Audited [{done}/{total}] {name}"})
+
+            audited = audit_websites.audit_leads_batch(leads, max_workers=8, progress_cb=on_prog)
+            with MASTER_LOCK:
+                merged, _, _ = process_leads.merge_leads(audited, [], lookback_months=months)
+                for r in merged:
+                    r["lead_segment"] = process_leads.assign_segment(r)
+                process_leads.export_all(merged, lookback_months=months)
+        except Exception as exc:
+            with self._lock:
+                self.status["last_error"] = str(exc)
+            self.broadcast("log", {"message": f"Audit error: {exc}"})
+        finally:
+            with self._lock:
+                self.running = False
+                self.status["running"] = False
+                self.status["mode"] = "idle"
+                self.status["current_query"] = ""
+                self.status["last_finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+            self.broadcast("done", dict(self.status))
+
+    def _run_scan_worker(
         self,
-        queries: list[str],
+        queries: list[tuple[str, str]],
         depth: int,
         months: int,
         extract_emails: bool,
         extra_reviews: bool,
+        auto_audit: bool,
     ) -> None:
         RAW_DIR.mkdir(parents=True, exist_ok=True)
         LOGS_DIR.mkdir(parents=True, exist_ok=True)
         self.broadcast("status", dict(self.status))
 
         try:
-            for idx, query in enumerate(queries):
+            for idx, (query, lang) in enumerate(queries):
                 if self.stop_requested:
                     break
 
@@ -195,10 +280,10 @@ class ScanManager:
                     self.status["current_query"] = query
                     self.status["completed_queries"] = idx
                 self.broadcast("status", dict(self.status))
-                self.broadcast("log", {"message": f"[{idx + 1}/{len(queries)}] Scanning: {query}"})
+                self.broadcast("log", {"message": f"[{idx + 1}/{len(queries)}] Scanning ({lang.upper()}): {query}"})
 
                 ts = datetime.now().strftime("%Y-%m-%d_%H%M%S")
-                slug = "".join(ch if ch.isalnum() else "_" for ch in query.lower()).strip("_")[:55]
+                slug = "".join(ch if ch.isalnum() else "_" for ch in query.lower()).strip("_")[:55] or "query"
                 out_path = RAW_DIR / f"{ts}__{slug}.jsonl"
 
                 with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".txt", delete=False) as tf:
@@ -217,7 +302,7 @@ class ScanManager:
                     "-c",
                     "2",
                     "-lang",
-                    "en",
+                    lang,
                     "-exit-on-inactivity",
                     "2m",
                 ]
@@ -240,7 +325,7 @@ class ScanManager:
                 for line in proc.stdout:
                     low = line.lower()
                     if "places found" in low or "processing email" in low or "error" in low:
-                        self.broadcast("log", {"message": line.strip()[:180]})
+                        self.broadcast("log", {"message": line.strip()[:160]})
                 proc.wait()
 
                 try:
@@ -249,21 +334,18 @@ class ScanManager:
                     pass
 
                 if out_path.exists() and out_path.stat().st_size > 0:
-                    stats = process_leads.process_files(
-                        [out_path], default_query=query, lookback_months=months
-                    )
+                    with MASTER_LOCK:
+                        stats = process_leads.process_files(
+                            [out_path],
+                            default_query=query,
+                            lookback_months=months,
+                            run_audit=auto_audit,
+                        )
                     with self._lock:
                         self.status["added_this_run"] += stats.get("added", 0)
                         self.status["new_6m_this_run"] = stats.get("new_last_6m", 0)
                         self.status["completed_queries"] = idx + 1
-                    self.broadcast(
-                        "progress",
-                        {
-                            "query": query,
-                            "stats": stats,
-                            "status": dict(self.status),
-                        },
-                    )
+                    self.broadcast("progress", {"query": query, "stats": stats, "status": dict(self.status)})
                 else:
                     with self._lock:
                         self.status["completed_queries"] = idx + 1
@@ -277,6 +359,7 @@ class ScanManager:
                 self.running = False
                 self.current_proc = None
                 self.status["running"] = False
+                self.status["mode"] = "idle"
                 self.status["current_query"] = ""
                 self.status["last_finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
             self.broadcast("done", dict(self.status))
@@ -286,8 +369,9 @@ SCANNER = ScanManager()
 
 
 def build_leads_response(months: int) -> dict[str, Any]:
-    leads = process_leads.load_master()
-    # Re-evaluate freshness dynamically for the requested lookback window
+    with MASTER_LOCK:
+        leads = process_leads.load_master()
+
     evaluated = []
     for rec in leads:
         r = dict(rec)
@@ -305,15 +389,26 @@ def build_leads_response(months: int) -> dict[str, Any]:
         r["category_group"] = r.get("category_group") or process_leads.classify_category_group(
             r.get("category", ""), r.get("query", "")
         )
+        r.setdefault("crm_status", "New")
+        r.setdefault("notes", "")
+        r.setdefault("follow_up_date", "")
+        audit_websites.classify_record_offline(r)
+        r["lead_segment"] = process_leads.assign_segment(r)
         evaluated.append(r)
 
     evaluated.sort(
         key=lambda r: (
+            -int(r.get("opportunity_score", 0)),
             0 if r.get("is_new_6m") else 1,
-            -int(r.get("freshness_score", 0)),
-            0 if not r.get("website") else 1,
             r.get("business_name", "").lower(),
         )
+    )
+
+    crm_counts = Counter(r.get("crm_status", "New") for r in evaluated)
+    social_only = sum(1 for r in evaluated if r.get("website_type") == "Social / Directory")
+    no_web = sum(1 for r in evaluated if r.get("website_type") == "None")
+    needs_upgrade = sum(
+        1 for r in evaluated if r.get("website_audit_status") in {"Broken / Unreachable", "Needs Upgrade"}
     )
 
     return {
@@ -321,15 +416,56 @@ def build_leads_response(months: int) -> dict[str, Any]:
         "total": len(evaluated),
         "new_count": sum(1 for r in evaluated if r.get("is_new_6m")),
         "email_count": sum(1 for r in evaluated if r.get("emails_list")),
-        "hot_no_website": sum(1 for r in evaluated if r.get("lead_segment") == "Phone Only - No Website (Hot)"),
+        "hot_no_website": no_web + social_only,
+        "no_website_only": no_web,
+        "social_only_count": social_only,
+        "needs_upgrade_count": needs_upgrade,
+        "crm_counts": dict(crm_counts),
         "scan_status": dict(SCANNER.status),
         "leads": evaluated,
     }
 
 
+def update_lead_crm(body: dict[str, Any]) -> tuple[bool, str, dict[str, Any] | None]:
+    place_id = str(body.get("place_id") or "").strip()
+    business_name = str(body.get("business_name") or "").strip()
+    crm_status = body.get("crm_status")
+    notes = body.get("notes")
+    follow_up_date = body.get("follow_up_date")
+    months = max(1, min(24, int(body.get("months", 6))))
+
+    if crm_status is not None and crm_status not in VALID_CRM_STATUSES:
+        return False, f"Invalid CRM status: {crm_status}", None
+
+    with MASTER_LOCK:
+        leads = process_leads.load_master()
+        target = None
+        for rec in leads:
+            if place_id and rec.get("place_id") == place_id:
+                target = rec
+                break
+        if target is None and business_name:
+            for rec in leads:
+                if rec.get("business_name") == business_name:
+                    target = rec
+                    break
+        if target is None:
+            return False, "Lead not found.", None
+
+        if crm_status is not None:
+            target["crm_status"] = crm_status
+        if notes is not None:
+            target["notes"] = str(notes).strip()
+        if follow_up_date is not None:
+            target["follow_up_date"] = str(follow_up_date).strip()
+
+        process_leads.export_all(leads, lookback_months=months)
+        return True, "CRM updated", dict(target)
+
+
 class AppHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
-        return  # Keep terminal output quiet
+        return
 
     def send_json(self, obj: Any, status: int = 200) -> None:
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -386,7 +522,6 @@ class AppHandler(BaseHTTPRequestHandler):
             self.end_headers()
             q = SCANNER.subscribe()
             try:
-                # Send initial status immediately
                 init_payload = json.dumps(SCANNER.status, ensure_ascii=False)
                 self.wfile.write(f"event: status\ndata: {init_payload}\n\n".encode("utf-8"))
                 self.wfile.flush()
@@ -407,30 +542,33 @@ class AppHandler(BaseHTTPRequestHandler):
 
         if path == "/api/export/excel":
             months = max(1, min(24, int((qs.get("months") or ["6"])[0])))
-            leads = process_leads.load_master()
-            if leads:
-                merged, _, _ = process_leads.merge_leads(leads, [], lookback_months=months)
-                process_leads.export_all(merged, lookback_months=months)
+            with MASTER_LOCK:
+                leads = process_leads.load_master()
+                if leads:
+                    merged, _, _ = process_leads.merge_leads(leads, [], lookback_months=months)
+                    process_leads.export_all(merged, lookback_months=months)
             self.send_file(OUTPUT_DIR / "leads.xlsx", as_attachment=True)
             return
 
         if path == "/api/export/visual":
             months = max(1, min(24, int((qs.get("months") or ["6"])[0])))
             download = (qs.get("download") or ["0"])[0] == "1"
-            leads = process_leads.load_master()
-            merged, _, _ = process_leads.merge_leads(leads, [], lookback_months=months)
-            out_html = OUTPUT_DIR / "leads_visual_report.html"
-            export_visual_report.generate_visual_report(merged, out_html, lookback_months=months)
+            with MASTER_LOCK:
+                leads = process_leads.load_master()
+                merged, _, _ = process_leads.merge_leads(leads, [], lookback_months=months)
+                out_html = OUTPUT_DIR / "leads_visual_report.html"
+                export_visual_report.generate_visual_report(merged, out_html, lookback_months=months)
             self.send_file(out_html, as_attachment=download)
             return
 
         if path.startswith("/api/export/csv/"):
             kind = path.rsplit("/", 1)[-1]
             months = max(1, min(24, int((qs.get("months") or ["6"])[0])))
-            leads = process_leads.load_master()
-            if leads:
-                merged, _, _ = process_leads.merge_leads(leads, [], lookback_months=months)
-                process_leads.export_all(merged, lookback_months=months)
+            with MASTER_LOCK:
+                leads = process_leads.load_master()
+                if leads:
+                    merged, _, _ = process_leads.merge_leads(leads, [], lookback_months=months)
+                    process_leads.export_all(merged, lookback_months=months)
             mapping = {
                 "new": OUTPUT_DIR / f"new_last_{months}_months.csv",
                 "email": OUTPUT_DIR / "has_email.csv",
@@ -465,12 +603,24 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_json({"ok": True, "message": "Stop requested."})
             return
 
+        if parsed.path == "/api/audit/run":
+            months = max(1, min(24, int(body.get("months", 6))))
+            ok, message = SCANNER.start_audit(months=months)
+            self.send_json({"ok": ok, "message": message, "status": SCANNER.status}, status=200 if ok else 409)
+            return
+
+        if parsed.path == "/api/leads/crm":
+            ok, message, lead = update_lead_crm(body)
+            self.send_json({"ok": ok, "message": message, "lead": lead}, status=200 if ok else 400)
+            return
+
         if parsed.path == "/api/reprocess":
             months = max(1, min(24, int(body.get("months", 6))))
             raw_files = sorted(
                 p for p in RAW_DIR.iterdir() if p.suffix.lower() in {".json", ".jsonl", ".csv"}
             ) if RAW_DIR.exists() else []
-            stats = process_leads.process_files(raw_files, rebuild=True, lookback_months=months)
+            with MASTER_LOCK:
+                stats = process_leads.process_files(raw_files, rebuild=True, lookback_months=months)
             self.send_json({"ok": True, "stats": stats})
             return
 

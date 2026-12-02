@@ -3,724 +3,725 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>LeadPulse — New Business Explorer</title>
+<title>LeadPulse — New Businesses &amp; Outreach Studio</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <style>
   :root {
     --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
     --spring: cubic-bezier(0.32, 0.72, 0, 1);
-    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Apple iOS Light Liquid Glass Palette */
     --bg-base: #eef2f7;
-    --orb-1: rgba(125, 185, 255, 0.42);
-    --orb-2: rgba(184, 169, 255, 0.34);
-    --orb-3: rgba(132, 232, 200, 0.30);
-    --orb-4: rgba(255, 210, 178, 0.28);
+    --mesh-1: rgba(147, 197, 253, 0.50);
+    --mesh-2: rgba(196, 181, 253, 0.40);
+    --mesh-3: rgba(167, 243, 208, 0.42);
+    --mesh-4: rgba(254, 215, 170, 0.34);
 
     --glass: rgba(255, 255, 255, 0.58);
-    --glass-strong: rgba(255, 255, 255, 0.78);
-    --glass-subtle: rgba(255, 255, 255, 0.38);
+    --glass-strong: rgba(255, 255, 255, 0.80);
+    --glass-subtle: rgba(255, 255, 255, 0.40);
+    --glass-hover: rgba(255, 255, 255, 0.76);
     --glass-border: rgba(255, 255, 255, 0.78);
-    --glass-hairline: rgba(15, 23, 42, 0.08);
-    --glass-shadow: 0 12px 36px rgba(15, 23, 42, 0.07), 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-    --glass-shadow-hover: 0 18px 44px rgba(15, 23, 42, 0.10), 0 4px 12px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    --hairline: rgba(15, 23, 42, 0.08);
+    --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.045), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --shadow-md: 0 12px 34px rgba(15, 23, 42, 0.075), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --shadow-lg: 0 28px 70px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.92);
 
     --ink: #1d1d1f;
     --ink-2: #515154;
     --ink-3: #86868b;
-    --seg-bg: rgba(118, 118, 128, 0.12);
-    --seg-thumb: rgba(255, 255, 255, 0.92);
-    --seg-thumb-shadow: 0 3px 10px rgba(0, 0, 0, 0.09), 0 1px 2px rgba(0, 0, 0, 0.06);
 
     --blue: #007aff;
     --blue-soft: rgba(0, 122, 255, 0.12);
-    --green: #34c759;
+    --green: #248a3d;
+    --green-fill: #34c759;
     --green-soft: rgba(52, 199, 89, 0.14);
-    --orange: #ff9500;
+    --orange: #c93400;
+    --orange-fill: #ff9500;
     --orange-soft: rgba(255, 149, 0, 0.14);
-    --red: #ff3b30;
-    --red-soft: rgba(255, 59, 48, 0.12);
     --indigo: #5856d6;
     --indigo-soft: rgba(88, 86, 214, 0.12);
+    --red: #ff3b30;
+    --red-soft: rgba(255, 59, 48, 0.12);
+    --seg-bg: rgba(118, 118, 128, 0.12);
+    --seg-thumb: rgba(255, 255, 255, 0.92);
+    --input-bg: rgba(255, 255, 255, 0.64);
   }
 
   [data-theme="dark"] {
-    --bg-base: #0c0e14;
-    --orb-1: rgba(30, 90, 180, 0.34);
-    --orb-2: rgba(88, 70, 175, 0.28);
-    --orb-3: rgba(24, 130, 115, 0.24);
-    --orb-4: rgba(140, 82, 58, 0.18);
+    --bg-base: #0b0c10;
+    --mesh-1: rgba(10, 132, 255, 0.22);
+    --mesh-2: rgba(94, 92, 230, 0.20);
+    --mesh-3: rgba(48, 209, 88, 0.14);
+    --mesh-4: rgba(255, 159, 10, 0.12);
 
-    --glass: rgba(30, 32, 40, 0.58);
-    --glass-strong: rgba(38, 40, 50, 0.78);
-    --glass-subtle: rgba(255, 255, 255, 0.05);
-    --glass-border: rgba(255, 255, 255, 0.14);
-    --glass-hairline: rgba(255, 255, 255, 0.09);
-    --glass-shadow: 0 16px 44px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    --glass-shadow-hover: 0 22px 54px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    --glass: rgba(34, 36, 44, 0.56);
+    --glass-strong: rgba(40, 42, 52, 0.82);
+    --glass-subtle: rgba(28, 30, 38, 0.44);
+    --glass-hover: rgba(48, 50, 62, 0.70);
+    --glass-border: rgba(255, 255, 255, 0.13);
+    --hairline: rgba(255, 255, 255, 0.09);
+    --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --shadow-lg: 0 32px 84px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 
     --ink: #f5f5f7;
     --ink-2: #aeaeb2;
     --ink-3: #8e8e93;
-    --seg-bg: rgba(255, 255, 255, 0.08);
-    --seg-thumb: rgba(255, 255, 255, 0.18);
-    --seg-thumb-shadow: 0 3px 10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 
     --blue: #0a84ff;
-    --blue-soft: rgba(10, 132, 255, 0.2);
+    --blue-soft: rgba(10, 132, 255, 0.20);
     --green: #30d158;
-    --green-soft: rgba(48, 209, 88, 0.2);
+    --green-fill: #30d158;
+    --green-soft: rgba(48, 209, 88, 0.18);
     --orange: #ff9f0a;
-    --orange-soft: rgba(255, 159, 10, 0.2);
+    --orange-fill: #ff9f0a;
+    --orange-soft: rgba(255, 159, 10, 0.18);
+    --indigo: #5e5ce6;
+    --indigo-soft: rgba(94, 92, 230, 0.20);
     --red: #ff453a;
     --red-soft: rgba(255, 69, 58, 0.18);
-    --indigo: #5e5ce6;
-    --indigo-soft: rgba(94, 92, 230, 0.2);
+    --seg-bg: rgba(118, 118, 128, 0.24);
+    --seg-thumb: rgba(99, 99, 102, 0.58);
+    --input-bg: rgba(28, 28, 34, 0.68);
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
   html { scroll-behavior: smooth; }
   body {
     font-family: var(--font);
-    background: var(--bg-base);
+    background-color: var(--bg-base);
     color: var(--ink);
     min-height: 100vh;
     overflow-x: hidden;
-    transition: background-color 0.5s var(--ease), color 0.35s var(--ease);
+    transition: background-color 0.45s var(--spring), color 0.35s ease;
   }
 
-  /* Organic iOS Ambient Wallpaper */
   .wallpaper {
-    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+    position: fixed; inset: -15%; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(45% 45% at 18% 18%, var(--mesh-1), transparent 72%),
+      radial-gradient(42% 46% at 84% 16%, var(--mesh-2), transparent 74%),
+      radial-gradient(48% 45% at 74% 82%, var(--mesh-3), transparent 74%),
+      radial-gradient(44% 42% at 22% 84%, var(--mesh-4), transparent 74%);
+    filter: blur(42px);
+    animation: driftWallpaper 26s ease-in-out infinite alternate;
   }
-  .orb {
-    position: absolute; border-radius: 50%; filter: blur(95px); will-change: transform;
-    animation: drift 22s ease-in-out infinite alternate;
-  }
-  .orb-1 { width: 58vw; height: 58vw; top: -20vw; left: -12vw; background: var(--orb-1); }
-  .orb-2 { width: 52vw; height: 52vw; top: -12vw; right: -14vw; background: var(--orb-2); animation-delay: -6s; animation-duration: 26s; }
-  .orb-3 { width: 48vw; height: 48vw; bottom: -18vw; left: 18vw; background: var(--orb-3); animation-delay: -11s; animation-duration: 24s; }
-  .orb-4 { width: 42vw; height: 42vw; bottom: -10vw; right: 4vw; background: var(--orb-4); animation-delay: -4s; animation-duration: 28s; }
-
-  @keyframes drift {
+  @keyframes driftWallpaper {
     0% { transform: translate3d(0, 0, 0) scale(1); }
-    50% { transform: translate3d(28px, -22px, 0) scale(1.06); }
-    100% { transform: translate3d(-22px, 18px, 0) scale(0.97); }
+    100% { transform: translate3d(2%, -2%, 0) scale(1.04); }
   }
   @keyframes fadeSlide {
-    from { opacity: 0; transform: translateY(12px); }
-    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(10px) scale(0.99); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
-  @keyframes pulseSoft {
-    0% { transform: scale(0.9); opacity: 0.75; }
-    70% { transform: scale(2.4); opacity: 0; }
-    100% { opacity: 0; }
-  }
-  @keyframes spinSlow {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pinPulse {
+    0% { transform: scale(1); opacity: 0.72; }
+    100% { transform: scale(2.6); opacity: 0; }
   }
 
-  /* Liquid Glass Surface Mixin */
   .glass {
     background: var(--glass);
-    backdrop-filter: blur(28px) saturate(185%);
-    -webkit-backdrop-filter: blur(28px) saturate(185%);
+    backdrop-filter: blur(28px) saturate(190%);
+    -webkit-backdrop-filter: blur(28px) saturate(190%);
     border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-    transition: transform 0.35s var(--spring), box-shadow 0.35s var(--ease), background-color 0.35s var(--ease), border-color 0.35s var(--ease);
-  }
-  .glass-strong {
-    background: var(--glass-strong);
-    backdrop-filter: blur(36px) saturate(200%);
-    -webkit-backdrop-filter: blur(36px) saturate(200%);
-    border: 1px solid var(--glass-border);
-    box-shadow: var(--glass-shadow);
-  }
-
-  /* Layout Shell */
-  .app {
-    position: relative; z-index: 1;
-    max-width: 1280px; margin: 0 auto; padding: 18px 22px 84px;
+    box-shadow: var(--shadow-md);
   }
 
   /* Floating Top Navigation Bar */
   .nav-wrap {
-    position: sticky; top: 14px; z-index: 40; margin-bottom: 22px;
+    position: sticky; top: 14px; z-index: 50;
+    max-width: 1340px; margin: 14px auto 0; padding: 0 18px;
   }
   .navbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    padding: 10px 14px 10px 16px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; border-radius: 22px;
+    background: var(--glass-strong);
+    backdrop-filter: blur(32px) saturate(200%);
+    -webkit-backdrop-filter: blur(32px) saturate(200%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-md);
   }
-  .nav-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
-  .app-mark {
-    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
-    background: linear-gradient(145deg, var(--blue), #5ac8fa);
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .app-icon {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(145deg, #2196f3, #007aff);
     display: grid; place-items: center; color: #fff;
-    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255,255,255,0.45);
+    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255,255,255,0.4);
   }
-  .app-title { font-size: 1.02rem; font-weight: 650; letter-spacing: -0.02em; }
-  .app-count {
-    font-size: 0.76rem; color: var(--ink-3); font-weight: 500;
-    background: var(--seg-bg); padding: 3px 9px; border-radius: 999px;
-  }
+  .brand-name { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.025em; }
+  .brand-meta { font-size: 0.74rem; color: var(--ink-3); font-weight: 500; }
 
-  /* Sliding iOS Segmented Control */
   .segmented {
-    position: relative; display: inline-flex; align-items: center;
-    background: var(--seg-bg); padding: 3px; border-radius: 999px;
-    user-select: none;
+    position: relative; display: inline-flex; padding: 3px; border-radius: 999px;
+    background: var(--seg-bg); user-select: none;
   }
   .seg-thumb {
     position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 999px;
-    background: var(--seg-thumb); box-shadow: var(--seg-thumb-shadow);
-    transition: transform 0.38s var(--spring), width 0.38s var(--spring);
+    background: var(--seg-thumb);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 0.5px 1px rgba(0, 0, 0, 0.05);
+    transition: transform 0.36s var(--spring), width 0.36s var(--spring);
     pointer-events: none;
   }
   .seg-btn {
     position: relative; z-index: 1; border: none; background: transparent;
-    color: var(--ink-2); font-family: inherit; font-size: 0.83rem; font-weight: 580;
-    padding: 6px 15px; border-radius: 999px; cursor: pointer;
-    transition: color 0.25s ease; white-space: nowrap;
+    color: var(--ink-2); font-family: var(--font); font-size: 0.82rem; font-weight: 600;
+    padding: 6px 13px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    transition: color 0.2s ease;
   }
-  .seg-btn.active { color: var(--ink); font-weight: 620; }
+  .seg-btn.active { color: var(--ink); }
 
-  .nav-right { display: flex; align-items: center; gap: 8px; }
-
-  /* iOS Pill Buttons */
+  .nav-right { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .ios-btn {
-    appearance: none; font-family: inherit; font-size: 0.84rem; font-weight: 580;
-    color: var(--ink); background: var(--glass-subtle);
-    border: 1px solid var(--glass-border); border-radius: 999px;
-    padding: 8px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    text-decoration: none;
-    transition: transform 0.22s var(--spring), background-color 0.22s ease, box-shadow 0.22s ease;
+    appearance: none; border: 1px solid var(--glass-border);
+    background: var(--glass); color: var(--ink);
+    font-family: var(--font); font-size: 0.83rem; font-weight: 600;
+    padding: 8px 13px; border-radius: 999px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.22s var(--spring), background 0.2s ease;
   }
-  .ios-btn:hover { background: var(--glass-strong); }
+  .ios-btn:hover { background: var(--glass-hover); transform: translateY(-1px); }
   .ios-btn:active { transform: scale(0.96); }
-  .ios-btn-icon { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .ios-btn-icon { padding: 8px; width: 35px; height: 35px; justify-content: center; }
   .ios-btn-blue {
     background: var(--blue); color: #fff; border-color: transparent;
-    box-shadow: 0 4px 14px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255,255,255,0.28);
+    box-shadow: 0 6px 18px rgba(0, 122, 255, 0.28), inset 0 1px 0 rgba(255,255,255,0.28);
   }
-  .ios-btn-blue:hover { background: #006ee6; filter: brightness(1.03); }
-  .ios-btn-danger { background: var(--red-soft); color: var(--red); border-color: transparent; }
-
-  select.ios-select {
-    appearance: none; font-family: inherit; font-size: 0.83rem; font-weight: 580;
-    color: var(--ink); background: var(--glass-subtle);
-    border: 1px solid var(--glass-border); border-radius: 999px;
-    padding: 8px 28px 8px 13px; cursor: pointer; outline: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2386868b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 10px center;
+  .ios-btn-blue:hover { background: #0071eb; color: #fff; }
+  .ios-btn-green {
+    background: var(--green-fill); color: #fff; border-color: transparent;
+    box-shadow: 0 6px 18px rgba(52, 199, 89, 0.28), inset 0 1px 0 rgba(255,255,255,0.28);
   }
+  .ios-btn-danger { background: var(--red-soft); color: var(--red); border-color: rgba(255, 59, 48, 0.22); }
 
-  /* Export Popover Menu */
   .popover-anchor { position: relative; }
   .popover-menu {
-    position: absolute; top: calc(100% + 10px); right: 0; width: 256px;
-    border-radius: 20px; padding: 8px; z-index: 60;
-    opacity: 0; pointer-events: none; transform: translateY(-8px) scale(0.96);
-    transform-origin: top right;
-    transition: opacity 0.22s var(--ease), transform 0.32s var(--spring);
+    position: absolute; top: calc(100% + 10px); right: 0; width: 255px;
+    padding: 8px; border-radius: 20px; z-index: 80;
+    background: var(--glass-strong);
+    backdrop-filter: blur(34px) saturate(210%);
+    -webkit-backdrop-filter: blur(34px) saturate(210%);
+    border: 1px solid var(--glass-border); box-shadow: var(--shadow-lg);
+    opacity: 0; transform: translateY(-8px) scale(0.96); pointer-events: none;
+    transition: opacity 0.24s var(--spring), transform 0.28s var(--spring);
   }
-  .popover-menu.open { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
-  .menu-section {
-    font-size: 0.7rem; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em;
-    color: var(--ink-3); padding: 7px 11px 4px;
-  }
+  .popover-menu.open { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .menu-section { font-size: 0.7rem; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.05em; padding: 6px 10px 4px; }
   .menu-item {
-    display: flex; align-items: center; gap: 10px; width: 100%;
-    padding: 9px 11px; border-radius: 12px; border: none; background: transparent;
-    color: var(--ink); font-family: inherit; font-size: 0.85rem; font-weight: 520;
-    text-decoration: none; cursor: pointer; text-align: left;
-    transition: background-color 0.16s ease;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 11px; border-radius: 12px; color: var(--ink); text-decoration: none;
+    font-size: 0.84rem; font-weight: 500; transition: background 0.16s ease; cursor: pointer;
+    border: none; background: transparent; width: 100%; font-family: var(--font);
   }
-  .menu-item:hover { background: var(--seg-bg); }
-  .menu-sep { height: 1px; background: var(--glass-hairline); margin: 5px 8px; }
+  .menu-item:hover { background: var(--blue-soft); color: var(--blue); }
+  .menu-divider { height: 1px; background: var(--hairline); margin: 6px 6px; }
 
-  /* Dynamic-Island Style Live Scan Capsule */
-  .live-island {
-    display: none; align-items: center; justify-content: space-between; gap: 16px;
-    max-width: 720px; margin: 0 auto 20px; padding: 12px 16px 12px 14px; border-radius: 999px;
+  .scan-pill-wrap { max-width: 1340px; margin: 14px auto 0; padding: 0 18px; display: none; }
+  .scan-pill-wrap.active { display: block; animation: fadeSlide 0.35s var(--spring); }
+  .scan-pill {
+    display: flex; align-items: center; gap: 16px; padding: 14px 18px; border-radius: 22px;
+    background: var(--glass-strong); backdrop-filter: blur(28px) saturate(200%);
+    border: 1px solid var(--glass-border); box-shadow: var(--shadow-md);
   }
-  .live-island.active { display: flex; animation: fadeSlide 0.38s var(--spring); }
-  .island-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
-  .ring-loader {
-    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  .spinner {
+    width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
     border: 2.5px solid var(--seg-bg); border-top-color: var(--blue);
-    animation: spinSlow 0.9s linear infinite;
+    animation: spin 0.85s linear infinite;
   }
-  .island-title { font-size: 0.86rem; font-weight: 620; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .island-sub { font-size: 0.76rem; color: var(--ink-3); }
+  .scan-track { height: 5px; border-radius: 999px; background: var(--seg-bg); overflow: hidden; margin-top: 7px; }
+  .scan-fill { height: 100%; border-radius: 999px; background: var(--blue); transition: width 0.45s var(--spring); }
+  .scan-log { font-size: 0.76rem; color: var(--ink-3); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* View Sections */
-  .view-pane { display: none; animation: fadeSlide 0.42s var(--ease); }
-  .view-pane.active { display: block; }
+  .main { position: relative; z-index: 1; max-width: 1340px; margin: 20px auto 0; padding: 0 18px 80px; }
 
   /* KPI Grid */
-  .kpi-grid {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 18px;
-  }
-  @media (max-width: 920px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 520px) { .kpi-grid { grid-template-columns: 1fr; } }
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 18px; }
+  @media (max-width: 980px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
 
   .kpi-card {
-    border-radius: 24px; padding: 20px 22px; cursor: pointer;
+    border-radius: 24px; padding: 20px 22px;
+    transition: transform 0.35s var(--spring), background 0.25s ease;
+    animation: fadeSlide 0.5s var(--spring) both;
   }
-  .kpi-card:hover { transform: translateY(-3px); box-shadow: var(--glass-shadow-hover); }
-  .kpi-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-  .kpi-icon {
-    width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
-  }
-  .kpi-tag { font-size: 0.75rem; font-weight: 560; color: var(--ink-3); }
-  .kpi-val {
-    font-size: 2.25rem; font-weight: 700; letter-spacing: -0.035em;
-    font-variant-numeric: tabular-nums; line-height: 1.05;
-  }
-  .kpi-lbl { font-size: 0.85rem; color: var(--ink-2); font-weight: 540; margin-top: 5px; }
+  .kpi-card:hover { transform: translateY(-3px); background: var(--glass-hover); }
+  .kpi-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .kpi-label { font-size: 0.82rem; font-weight: 600; color: var(--ink-2); }
+  .kpi-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+  .kpi-value { font-size: 2.2rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .kpi-sub { font-size: 0.77rem; color: var(--ink-3); margin-top: 6px; font-weight: 500; }
 
   /* Analytics Row */
-  .analytics-grid {
-    display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; margin-bottom: 18px;
-  }
-  @media (max-width: 900px) { .analytics-grid { grid-template-columns: 1fr; } }
-  .card-sheet { border-radius: 26px; padding: 22px 24px; }
-  .sheet-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    margin-bottom: 18px;
-  }
-  .sheet-title { font-size: 1.02rem; font-weight: 650; letter-spacing: -0.015em; }
-  .sheet-sub { font-size: 0.8rem; color: var(--ink-3); }
+  .analytics-grid { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin-bottom: 22px; }
+  @media (max-width: 920px) { .analytics-grid { grid-template-columns: 1fr; } }
 
-  /* Smooth Category Capsule Bars */
-  .cat-row {
-    padding: 8px 10px; margin: 0 -10px 4px; border-radius: 14px; cursor: pointer;
-    transition: background-color 0.2s ease;
-  }
-  .cat-row:hover { background: var(--seg-bg); }
-  .cat-row-top { display: flex; justify-content: space-between; font-size: 0.86rem; margin-bottom: 6px; }
-  .cat-name { font-weight: 560; color: var(--ink); }
-  .cat-stat { font-size: 0.81rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-  .cat-stat strong { color: var(--ink); font-weight: 640; }
-  .cap-track { height: 7px; border-radius: 999px; background: var(--seg-bg); overflow: hidden; }
-  .cap-fill {
-    height: 100%; border-radius: 999px;
-    transition: width 0.85s var(--spring);
-  }
+  .card-panel { border-radius: 24px; padding: 22px 24px; animation: fadeSlide 0.55s var(--spring) both; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+  .section-title { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; }
+  .section-sub { font-size: 0.78rem; color: var(--ink-3); font-weight: 500; }
 
-  /* Apple Activity-Style Donut */
-  .ring-layout { display: flex; align-items: center; justify-content: space-around; gap: 20px; flex-wrap: wrap; padding-top: 4px; }
-  .ring-legend { display: flex; flex-direction: column; gap: 12px; min-width: 175px; }
-  .leg-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 0.85rem; }
-  .leg-left { display: flex; align-items: center; gap: 9px; color: var(--ink-2); font-weight: 520; }
-  .leg-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-  .leg-val { font-weight: 660; font-variant-numeric: tabular-nums; }
+  .cat-bar-item { padding: 7px 10px; margin: 0 -10px 6px; border-radius: 14px; cursor: pointer; transition: background 0.18s ease; }
+  .cat-bar-item:hover { background: var(--glass-subtle); }
+  .cat-bar-item.selected { background: var(--blue-soft); }
+  .cat-bar-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.85rem; margin-bottom: 6px; }
+  .cat-bar-name { font-weight: 600; }
+  .cat-bar-counts { font-size: 0.79rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .cat-bar-track { height: 7px; border-radius: 999px; background: var(--seg-bg); overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 999px; transition: width 0.75s var(--spring); }
 
-  /* Directory Toolbar */
-  .dir-toolbar {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-    gap: 12px; margin-bottom: 18px;
+  .donut-box { display: flex; align-items: center; gap: 24px; justify-content: center; flex-wrap: wrap; padding-top: 6px; }
+  .donut-svg-wrap { position: relative; width: 158px; height: 158px; display: grid; place-items: center; }
+  .donut-center { position: absolute; text-align: center; }
+  .donut-center strong { font-size: 1.55rem; font-weight: 700; display: block; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .donut-center span { font-size: 0.72rem; color: var(--ink-3); font-weight: 500; }
+  .donut-legend { flex: 1; min-width: 170px; display: flex; flex-direction: column; gap: 11px; }
+  .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.84rem; }
+  .legend-left { display: flex; align-items: center; gap: 9px; color: var(--ink-2); font-weight: 500; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  /* Filter Bar */
+  .filter-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-radius: 20px; margin-bottom: 18px;
   }
-  .search-pill {
-    display: flex; align-items: center; gap: 8px; flex: 1; min-width: 220px; max-width: 360px;
-    padding: 0 14px; height: 38px; border-radius: 999px;
-    background: var(--glass); border: 1px solid var(--glass-border);
-    backdrop-filter: blur(20px);
+  .search-wrap { position: relative; display: flex; align-items: center; }
+  .search-wrap svg { position: absolute; left: 12px; color: var(--ink-3); pointer-events: none; }
+  .ios-input, .ios-select {
+    font-family: var(--font); font-size: 0.83rem; color: var(--ink);
+    background: var(--input-bg); border: 1px solid var(--hairline);
+    border-radius: 999px; padding: 8px 13px; outline: none;
     transition: border-color 0.2s ease, box-shadow 0.2s ease;
   }
-  .search-pill:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
-  .search-pill input {
-    border: none; background: transparent; outline: none; width: 100%;
-    font-family: inherit; font-size: 0.86rem; color: var(--ink);
-  }
-  .search-pill input::placeholder { color: var(--ink-3); }
+  .ios-input.with-icon { padding-left: 33px; width: 205px; }
+  .ios-input:focus, .ios-select:focus { border-color: var(--blue); box-shadow: 0 0 0 3.5px var(--blue-soft); background: var(--glass-strong); }
+  .filter-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-  /* Lead Cards Grid */
-  .leads-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 15px;
-  }
+  /* Lead Cards */
+  .leads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(345px, 1fr)); gap: 16px; }
   .lead-card {
-    border-radius: 22px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
-    animation: fadeSlide 0.36s var(--ease) both;
+    border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 11px;
+    transition: transform 0.35s var(--spring), background 0.25s ease, box-shadow 0.3s ease;
+    animation: fadeSlide 0.42s var(--spring) both;
   }
-  .lead-card:hover { transform: translateY(-3px); box-shadow: var(--glass-shadow-hover); }
-  .lead-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .lead-title { font-size: 0.98rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; }
-  .lead-meta { font-size: 0.79rem; color: var(--ink-3); margin-top: 3px; }
-  .rating-pill {
-    flex-shrink: 0; font-size: 0.77rem; font-weight: 620; color: var(--ink-2);
-    background: var(--seg-bg); padding: 4px 9px; border-radius: 999px;
-    display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums;
-  }
+  .lead-card:hover { transform: translateY(-4px); background: var(--glass-hover); box-shadow: var(--shadow-lg); }
+  .lead-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .lead-title { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.28; }
+  .lead-meta { font-size: 0.79rem; color: var(--ink-3); margin-top: 3px; font-weight: 500; }
 
-  .tags-row { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tag {
-    font-size: 0.73rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-    display: inline-flex; align-items: center; gap: 5px;
+  /* Compact Inline CRM Selector */
+  .crm-select {
+    appearance: none; font-family: var(--font); font-size: 0.72rem; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid transparent; cursor: pointer;
+    outline: none; flex-shrink: 0; text-align: center;
+    transition: transform 0.2s var(--spring);
   }
+  .crm-select:active { transform: scale(0.95); }
+  .crm-New { background: var(--seg-bg); color: var(--ink-2); }
+  .crm-Contacted { background: var(--blue-soft); color: var(--blue); }
+  .crm-Replied { background: var(--indigo-soft); color: var(--indigo); }
+  .crm-Meeting { background: var(--orange-soft); color: var(--orange); }
+  .crm-Won { background: var(--green-soft); color: var(--green); }
+  .crm-Skipped { background: var(--red-soft); color: var(--red); }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag { font-size: 0.71rem; font-weight: 600; padding: 4px 9px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; }
   .tag-green { background: var(--green-soft); color: var(--green); }
   .tag-orange { background: var(--orange-soft); color: var(--orange); }
   .tag-blue { background: var(--blue-soft); color: var(--blue); }
-  .tag-neutral { background: var(--seg-bg); color: var(--ink-2); }
+  .tag-red { background: var(--red-soft); color: var(--red); }
+  .tag-indigo { background: var(--indigo-soft); color: var(--indigo); }
+  .tag-gray { background: var(--seg-bg); color: var(--ink-2); }
 
-  .fresh-row { display: flex; align-items: center; gap: 10px; font-size: 0.77rem; color: var(--ink-3); }
-  .fresh-track { flex: 1; height: 5px; border-radius: 999px; background: var(--seg-bg); overflow: hidden; }
-  .fresh-fill { height: 100%; border-radius: 999px; }
-
-  .details-list {
-    display: flex; flex-direction: column; gap: 6px; font-size: 0.83rem; color: var(--ink-2);
-    padding-top: 8px; border-top: 1px solid var(--glass-hairline);
+  .pitch-box {
+    font-size: 0.81rem; line-height: 1.4; color: var(--ink);
+    background: var(--glass-subtle); border: 1px solid var(--hairline);
+    border-radius: 14px; padding: 9px 12px; font-weight: 500;
   }
-  .detail-line { display: flex; align-items: flex-start; gap: 8px; }
-  .detail-line svg { flex-shrink: 0; margin-top: 2px; color: var(--ink-3); }
-  .detail-line a { color: var(--blue); text-decoration: none; word-break: break-all; }
-  .detail-line a:hover { text-decoration: underline; }
-
-  .card-foot { display: flex; flex-wrap: wrap; gap: 7px; margin-top: auto; padding-top: 4px; }
-  .mini-pill {
-    font-family: inherit; font-size: 0.77rem; font-weight: 580; padding: 6px 11px; border-radius: 999px;
-    border: 1px solid var(--glass-hairline); background: var(--glass-subtle); color: var(--ink);
-    cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;
-    transition: transform 0.18s var(--spring), background-color 0.18s ease;
+  .pitch-box span.pitch-lbl {
+    font-size: 0.69rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--blue); display: block; margin-bottom: 2px;
   }
-  .mini-pill:hover { background: var(--glass-strong); }
-  .mini-pill:active { transform: scale(0.95); }
-  .mini-pill-green { background: var(--green-soft); color: var(--green); border-color: transparent; }
 
-  /* Inset Grouped Table (iOS List Style) */
-  .ios-table-wrap { border-radius: 24px; overflow: hidden; }
-  .ios-table-scroll { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  .info-list { display: flex; flex-direction: column; gap: 6px; font-size: 0.83rem; color: var(--ink-2); }
+  .info-row { display: flex; align-items: flex-start; gap: 8px; line-height: 1.38; }
+  .info-row svg { flex-shrink: 0; margin-top: 2px; color: var(--ink-3); }
+  .info-row a { color: var(--blue); text-decoration: none; word-break: break-all; font-weight: 500; }
+  .info-row a:hover { text-decoration: underline; }
+
+  .card-footer {
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto;
+    padding-top: 11px; border-top: 1px solid var(--hairline);
+  }
+  .act-pill {
+    font-family: var(--font); font-size: 0.77rem; font-weight: 600;
+    padding: 6px 11px; border-radius: 999px; border: none;
+    background: var(--seg-bg); color: var(--ink); text-decoration: none; cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.2s var(--spring);
+  }
+  .act-pill:hover { background: var(--blue-soft); color: var(--blue); }
+  .act-pill:active { transform: scale(0.95); }
+  .act-pill-blue { background: var(--blue-soft); color: var(--blue); }
+  .act-pill-blue:hover { background: var(--blue); color: #fff; }
+  .act-pill-green { background: var(--green-soft); color: var(--green); }
+  .act-pill-green:hover { background: var(--green-fill); color: #fff; }
+
+  /* List Table */
+  .table-shell { border-radius: 24px; overflow: hidden; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
   th {
-    text-align: left; font-size: 0.73rem; font-weight: 620; text-transform: uppercase;
-    letter-spacing: 0.04em; color: var(--ink-3); padding: 13px 16px;
-    border-bottom: 1px solid var(--glass-hairline);
+    text-align: left; font-size: 0.72rem; font-weight: 600; color: var(--ink-3);
+    text-transform: uppercase; letter-spacing: 0.04em;
+    padding: 13px 15px; border-bottom: 1px solid var(--hairline); background: var(--glass-subtle);
   }
-  td {
-    padding: 13px 16px; border-bottom: 1px solid var(--glass-hairline); color: var(--ink-2);
-    vertical-align: middle;
-  }
+  td { padding: 12px 15px; border-bottom: 1px solid var(--hairline); color: var(--ink-2); }
+  td strong { color: var(--ink); font-weight: 600; }
   tr:last-child td { border-bottom: none; }
-  tbody tr { transition: background-color 0.16s ease; }
-  tbody tr:hover { background: var(--seg-bg); }
+  tr:hover td { background: var(--glass-subtle); }
 
-  /* Full Interactive Map View */
-  .map-stage {
-    position: relative; width: 100%; height: 500px; border-radius: 26px; overflow: hidden;
-    background: radial-gradient(circle at 50% 45%, rgba(0, 122, 255, 0.06), transparent 68%);
+  /* Real Interactive Street Map */
+  #leafletMap {
+    width: 100%; height: 530px; border-radius: 20px; z-index: 1;
+    border: 1px solid var(--hairline);
   }
-  .map-rings {
-    position: absolute; inset: 0; pointer-events: none;
-    background:
-      radial-gradient(circle at center, transparent 18%, var(--glass-hairline) 18.2%, transparent 18.6%),
-      radial-gradient(circle at center, transparent 38%, var(--glass-hairline) 38.2%, transparent 38.6%),
-      radial-gradient(circle at center, transparent 58%, var(--glass-hairline) 58.2%, transparent 58.6%);
+  .leaflet-popup-content-wrapper {
+    border-radius: 18px !important;
+    background: var(--glass-strong) !important;
+    backdrop-filter: blur(24px) saturate(190%) !important;
+    color: var(--ink) !important;
+    box-shadow: var(--shadow-lg) !important;
+    border: 1px solid var(--glass-border) !important;
   }
-  .map-pin {
-    position: absolute; width: 13px; height: 13px; border-radius: 50%;
-    border: 2.5px solid #fff; box-shadow: 0 3px 10px rgba(0,0,0,0.22);
-    transform: translate(-50%, -50%); cursor: pointer;
-    transition: transform 0.25s var(--spring);
+  .leaflet-popup-tip { background: var(--glass-strong) !important; }
+  .ios-map-dot {
+    width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid #fff;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.28); position: relative;
   }
-  .map-pin:hover, .map-pin.selected { transform: translate(-50%, -50%) scale(1.65); z-index: 12; }
-  .map-pin.is-new::after {
+  .ios-map-dot.pulse::after {
     content: ""; position: absolute; inset: -6px; border-radius: 50%;
-    border: 2px solid var(--green); animation: pulseSoft 2.3s ease-out infinite;
-  }
-  .map-card {
-    position: absolute; bottom: 18px; left: 18px; right: 18px; max-width: 440px;
-    border-radius: 20px; padding: 15px 18px;
+    border: 2px solid #34c759; animation: pinPulse 2.1s ease-out infinite;
   }
 
-  /* iOS Modal Sheet (New Scan + Showcase) */
+  /* Fallback Canvas Map if offline */
+  .fallback-map {
+    position: relative; width: 100%; height: 500px; border-radius: 20px; overflow: hidden;
+    background: linear-gradient(var(--hairline) 1px, transparent 1px), linear-gradient(90deg, var(--hairline) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+
+  /* Modal Sheets */
   .sheet-backdrop {
-    position: fixed; inset: 0; z-index: 80;
+    position: fixed; inset: 0; z-index: 120;
     background: rgba(15, 23, 42, 0.28);
-    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
     display: grid; place-items: center; padding: 20px;
-    opacity: 0; pointer-events: none;
-    transition: opacity 0.28s var(--ease);
+    opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
   }
   .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
-  .sheet-dialog {
-    width: min(760px, 100%); max-height: 88vh; overflow-y: auto;
-    border-radius: 30px; padding: 26px 28px;
-    transform: translateY(24px) scale(0.96);
-    transition: transform 0.42s var(--spring);
+  .sheet {
+    width: min(760px, 100%); max-height: 90vh; overflow-y: auto;
+    border-radius: 28px; padding: 26px 28px;
+    background: var(--glass-strong);
+    backdrop-filter: blur(40px) saturate(210%);
+    -webkit-backdrop-filter: blur(40px) saturate(210%);
+    border: 1px solid var(--glass-border); box-shadow: var(--shadow-lg);
+    transform: translateY(24px) scale(0.97);
+    transition: transform 0.4s var(--spring);
   }
-  .sheet-backdrop.open .sheet-dialog { transform: translateY(0) scale(1); }
+  .sheet-backdrop.open .sheet { transform: translateY(0) scale(1); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .sheet-title { font-size: 1.22rem; font-weight: 700; letter-spacing: -0.025em; }
 
-  /* Scanner Sheet Internals */
-  .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-  .cat-pill {
-    border: 1px solid var(--glass-hairline); background: var(--glass-subtle);
-    color: var(--ink-2); font-family: inherit; font-size: 0.83rem; font-weight: 560;
-    padding: 8px 13px; border-radius: 999px; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 7px;
-    transition: all 0.2s var(--spring);
+  .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .select-pill {
+    font-family: var(--font); font-size: 0.82rem; font-weight: 600;
+    padding: 7px 13px; border-radius: 999px;
+    border: 1px solid var(--hairline); background: var(--input-bg); color: var(--ink-2);
+    cursor: pointer; transition: all 0.22s var(--spring);
   }
-  .cat-pill:hover { background: var(--glass-strong); color: var(--ink); }
-  .cat-pill.selected {
-    background: var(--blue); color: #fff; border-color: transparent;
-    box-shadow: 0 4px 12px rgba(0, 122, 255, 0.26);
-  }
+  .select-pill:hover { border-color: var(--blue); color: var(--ink); }
+  .select-pill.selected { background: var(--blue); color: #fff; border-color: transparent; box-shadow: 0 4px 12px rgba(0, 122, 255, 0.24); }
 
-  .ios-group {
-    border-radius: 18px; background: var(--glass-subtle); border: 1px solid var(--glass-hairline);
-    overflow: hidden; margin-bottom: 16px;
-  }
-  .ios-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 14px;
-    padding: 13px 16px; border-bottom: 1px solid var(--glass-hairline);
-    font-size: 0.88rem;
-  }
-  .ios-row:last-child { border-bottom: none; }
-
-  /* Authentic iOS Switch */
-  .ios-switch { position: relative; width: 46px; height: 28px; display: inline-block; flex-shrink: 0; }
+  .ios-switch { position: relative; width: 46px; height: 27px; flex-shrink: 0; }
   .ios-switch input { opacity: 0; width: 0; height: 0; }
-  .ios-slider {
-    position: absolute; inset: 0; border-radius: 999px; cursor: pointer;
-    background: var(--seg-bg); transition: background-color 0.28s var(--ease);
-  }
+  .ios-slider { position: absolute; inset: 0; border-radius: 999px; cursor: pointer; background: var(--seg-bg); transition: background 0.28s var(--spring); }
   .ios-slider::before {
-    content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px;
-    border-radius: 50%; background: #fff;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
-    transition: transform 0.34s var(--spring);
+    content: ""; position: absolute; left: 2.5px; top: 2.5px; width: 22px; height: 22px;
+    border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    transition: transform 0.3s var(--spring);
   }
-  .ios-switch input:checked + .ios-slider { background: var(--green); }
-  .ios-switch input:checked + .ios-slider::before { transform: translateX(18px); }
+  .ios-switch input:checked + .ios-slider { background: var(--green-fill); }
+  .ios-switch input:checked + .ios-slider::before { transform: translateX(19px); }
 
-  .ios-input {
-    width: 100%; font-family: inherit; font-size: 0.86rem; color: var(--ink);
-    background: var(--glass-subtle); border: 1px solid var(--glass-hairline);
-    border-radius: 14px; padding: 10px 14px; outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  .settings-list { border-radius: 18px; background: var(--glass-subtle); border: 1px solid var(--hairline); overflow: hidden; margin-bottom: 16px; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--hairline); font-size: 0.86rem; font-weight: 500; }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-desc { font-size: 0.75rem; color: var(--ink-3); font-weight: 400; margin-top: 2px; }
+
+  .ios-textarea {
+    width: 100%; font-family: var(--font); font-size: 0.86rem; color: var(--ink);
+    background: var(--input-bg); border: 1px solid var(--hairline);
+    border-radius: 16px; padding: 12px 14px; outline: none; resize: vertical; line-height: 1.5;
   }
-  .ios-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+  .ios-textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3.5px var(--blue-soft); }
 
-  /* Top Floating Toast Pill */
-  .toast-pill {
-    position: fixed; top: 20px; left: 50%; z-index: 120;
-    transform: translate(-50%, -28px) scale(0.94); opacity: 0; pointer-events: none;
-    padding: 10px 18px; border-radius: 999px; font-size: 0.84rem; font-weight: 580;
-    transition: transform 0.38s var(--spring), opacity 0.26s ease;
+  .toast {
+    position: fixed; top: 22px; left: 50%; transform: translate(-50%, -24px) scale(0.92);
+    z-index: 200; padding: 10px 18px; border-radius: 999px;
+    background: var(--ink); color: var(--bg-base);
+    font-size: 0.83rem; font-weight: 600; box-shadow: var(--shadow-lg);
+    opacity: 0; pointer-events: none; transition: all 0.34s var(--spring);
   }
-  .toast-pill.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
-
-  @media (max-width: 840px) {
-    .navbar { border-radius: 24px; flex-wrap: wrap; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  .empty-state { grid-column: 1 / -1; text-align: center; padding: 56px 24px; border-radius: 24px; color: var(--ink-3); font-size: 0.92rem; }
+  @media (max-width: 900px) {
+    .navbar { flex-wrap: wrap; }
     .nav-center { order: 3; width: 100%; display: flex; justify-content: center; }
   }
 </style>
 </head>
 <body>
-<div class="wallpaper">
-  <div class="orb orb-1"></div>
-  <div class="orb orb-2"></div>
-  <div class="orb orb-3"></div>
-  <div class="orb orb-4"></div>
-</div>
+<div class="wallpaper"></div>
 
-<div class="app">
-  <!-- Floating Liquid Glass Navbar -->
-  <div class="nav-wrap">
-    <nav class="navbar glass-strong">
-      <div class="nav-left">
-        <div class="app-mark" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z"/>
-            <circle cx="12" cy="11" r="2.2"/>
-          </svg>
-        </div>
-        <span class="app-title">LeadPulse</span>
-        <span class="app-count" id="navCount">0 leads</span>
+<!-- Floating Glass Navigation Bar -->
+<div class="nav-wrap">
+  <nav class="navbar">
+    <div class="brand">
+      <div class="app-icon" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+        </svg>
       </div>
-
-      <div class="nav-center">
-        <div class="segmented" id="mainNavSeg">
-          <div class="seg-thumb"></div>
-          <button class="seg-btn active" data-view="overview">Overview</button>
-          <button class="seg-btn" data-view="directory">Directory</button>
-          <button class="seg-btn" data-view="map">Map</button>
-        </div>
-      </div>
-
-      <div class="nav-right">
-        <select class="ios-select" id="monthsSelect" title="Freshness lookback window">
-          <option value="3">Last 3 Months</option>
-          <option value="6" selected>Last 6 Months</option>
-          <option value="12">Last 12 Months</option>
-        </select>
-
-        <div class="popover-anchor">
-          <button class="ios-btn" id="exportMenuBtn" onclick="toggleExportMenu(event)">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Export
-          </button>
-          <div class="popover-menu glass-strong" id="exportPopover">
-            <div class="menu-section">Visual Report</div>
-            <a class="menu-item" id="exVisualOpen" href="/api/export/visual?months=6" target="_blank">Open Visual Report</a>
-            <a class="menu-item" id="exVisualDl" href="/api/export/visual?months=6&download=1">Download Visual HTML</a>
-            <button class="menu-item" onclick="closeExportMenu(); openShowcase();">Play Showcase Slides</button>
-            <div class="menu-sep"></div>
-            <div class="menu-section">Spreadsheets</div>
-            <a class="menu-item" id="exExcel" href="/api/export/excel?months=6">Excel Workbook (.xlsx + Charts)</a>
-            <a class="menu-item" id="exCsvNew" href="/api/export/csv/new?months=6">New Businesses CSV</a>
-            <a class="menu-item" id="exCsvEmail" href="/api/export/csv/email?months=6">Has Email CSV</a>
-            <a class="menu-item" id="exCsvPhone" href="/api/export/csv/phone?months=6">Phone Only / No Website CSV</a>
-          </div>
-        </div>
-
-        <button class="ios-btn ios-btn-icon" id="themeBtn" onclick="toggleTheme()" title="Switch Light / Dark Glass">
-          <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
-        </button>
-
-        <button class="ios-btn ios-btn-blue" onclick="openScanSheet()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          New Scan
-        </button>
-      </div>
-    </nav>
-  </div>
-
-  <!-- Live Scan Floating Capsule -->
-  <div class="live-island glass-strong" id="liveIsland">
-    <div class="island-left">
-      <div class="ring-loader"></div>
-      <div style="min-width:0; flex:1">
-        <div class="island-title" id="islandTitle">Scanning Google Maps…</div>
-        <div class="island-sub" id="islandSub">Preparing query queue</div>
+      <div>
+        <div class="brand-name">LeadPulse</div>
+        <div class="brand-meta" id="navSubtitle">New businesses · Last 6 months</div>
       </div>
     </div>
-    <span class="app-count" id="islandCounter">0 / 0</span>
-    <button class="ios-btn ios-btn-danger" style="padding:6px 12px; font-size:0.78rem" onclick="stopScan()">Stop</button>
-  </div>
 
-  <!-- VIEW 1: OVERVIEW -->
-  <section class="view-pane active" id="view-overview">
+    <div class="nav-center">
+      <div class="segmented" id="mainViewSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="overview">Overview</button>
+        <button class="seg-btn" data-val="directory">Directory</button>
+        <button class="seg-btn" data-val="map">Street Map</button>
+      </div>
+    </div>
+
+    <div class="nav-right">
+      <div class="segmented" id="monthsSeg" title="Freshness lookback period">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn" data-val="3">3M</button>
+        <button class="seg-btn active" data-val="6">6M</button>
+        <button class="seg-btn" data-val="12">12M</button>
+      </div>
+
+      <button class="ios-btn" onclick="runAudit()" title="Check SSL, speed, mobile &amp; broken websites">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+          <path d="m9 12 2 2 4-4"></path>
+        </svg>
+        Audit Sites
+      </button>
+
+      <div class="popover-anchor">
+        <button class="ios-btn" id="exportMenuBtn" onclick="toggleExportMenu(event)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path>
+          </svg>
+          Export
+        </button>
+        <div class="popover-menu" id="exportMenu">
+          <div class="menu-section">Visual Report</div>
+          <a class="menu-item" id="linkVisualOpen" href="/api/export/visual?months=6" target="_blank"><span>Open Visual Report</span><span>↗</span></a>
+          <a class="menu-item" id="linkVisualDown" href="/api/export/visual?months=6&download=1"><span>Download HTML Report</span><span>↓</span></a>
+          <div class="menu-divider"></div>
+          <div class="menu-section">Spreadsheets</div>
+          <a class="menu-item" id="linkExcel" href="/api/export/excel?months=6"><span>Excel Workbook (.xlsx)</span><span>↓</span></a>
+          <a class="menu-item" id="linkCsvNew" href="/api/export/csv/new?months=6"><span>New Businesses CSV</span><span>↓</span></a>
+          <a class="menu-item" id="linkCsvEmail" href="/api/export/csv/email?months=6"><span>Has Email CSV</span><span>↓</span></a>
+          <a class="menu-item" id="linkCsvPhone" href="/api/export/csv/phone?months=6"><span>Phone Only CSV</span><span>↓</span></a>
+        </div>
+      </div>
+
+      <button class="ios-btn ios-btn-icon" onclick="openShowcase()" title="Presentation Showcase">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+      </button>
+
+      <button class="ios-btn ios-btn-icon" id="themeBtn" onclick="toggleTheme()" title="Toggle Light / Dark Glass">
+        <svg id="themeIcon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        </svg>
+      </button>
+
+      <button class="ios-btn ios-btn-blue" onclick="openScanSheet()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
+        New Scan
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- Live Scan / Audit Dynamic Progress Pill -->
+<div class="scan-pill-wrap" id="scanPillWrap">
+  <div class="scan-pill">
+    <div class="spinner"></div>
+    <div style="flex:1; min-width:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <strong id="scanTitle" style="font-size:0.88rem;">Working…</strong>
+        <span id="scanCount" style="font-size:0.78rem; color:var(--ink-3); font-weight:600; font-variant-numeric:tabular-nums;">0 / 0</span>
+      </div>
+      <div class="scan-track"><div class="scan-fill" id="scanFill" style="width:6%"></div></div>
+      <div class="scan-log" id="scanLog">Initializing…</div>
+    </div>
+    <button class="ios-btn ios-btn-danger" onclick="stopScan()">Stop</button>
+  </div>
+</div>
+
+<!-- Main Workspace -->
+<main class="main">
+  <section id="overviewSection">
     <div class="kpi-grid" id="kpiGrid"></div>
 
     <div class="analytics-grid">
-      <div class="card-sheet glass">
-        <div class="sheet-head">
-          <div>
-            <div class="sheet-title">Categories</div>
-            <div class="sheet-sub">Click a category to filter the directory</div>
-          </div>
-          <span class="app-count" id="catCountPill">0 groups</span>
+      <div class="card-panel glass">
+        <div class="section-head">
+          <div class="section-title">Categories</div>
+          <div class="section-sub">Click any bar to filter directory</div>
         </div>
         <div id="catBars"></div>
       </div>
 
-      <div class="card-sheet glass">
-        <div class="sheet-head">
-          <div>
-            <div class="sheet-title">Outreach Readiness</div>
-            <div class="sheet-sub">Email vs. direct phone prospects</div>
-          </div>
+      <div class="card-panel glass">
+        <div class="section-head">
+          <div class="section-title">Website &amp; Outreach Mix</div>
+          <div class="section-sub">Software-house opportunity split</div>
         </div>
-        <div class="ring-layout" id="ringLayout"></div>
+        <div class="donut-box" id="donutBox"></div>
       </div>
-    </div>
-
-    <div class="card-sheet glass">
-      <div class="sheet-head">
-        <div>
-          <div class="sheet-title">Newest &amp; High-Priority Prospects</div>
-          <div class="sheet-sub">Recently listed businesses and no-website leads</div>
-        </div>
-        <button class="ios-btn" onclick="switchView('directory')">View All</button>
-      </div>
-      <div class="leads-grid" id="highlightsGrid"></div>
     </div>
   </section>
 
-  <!-- VIEW 2: DIRECTORY -->
-  <section class="view-pane" id="view-directory">
-    <div class="dir-toolbar">
+  <!-- Interactive Street Map Section -->
+  <section id="mapSection" style="display:none; margin-bottom:20px;">
+    <div class="card-panel glass" style="padding:16px;">
+      <div class="section-head" style="padding:4px 8px 12px; margin-bottom:0;">
+        <div class="section-title">Interactive Business Map</div>
+        <div class="section-sub">Green pulse = New &le; <span class="m-lbl">6</span>m · Orange = Hot Website Pitch · Blue = Email Ready</div>
+      </div>
+      <div id="leafletMap"></div>
+    </div>
+  </section>
+
+  <!-- Directory + CRM -->
+  <section id="directorySection">
+    <div class="filter-bar glass">
       <div class="segmented" id="filterSeg">
         <div class="seg-thumb"></div>
-        <button class="seg-btn active" data-filter="all">All</button>
-        <button class="seg-btn" data-filter="new">New &le;<span class="m-num">6</span>m</button>
-        <button class="seg-btn" data-filter="email">Has Email</button>
-        <button class="seg-btn" data-filter="hot">No Website</button>
+        <button class="seg-btn active" data-val="all">All</button>
+        <button class="seg-btn" data-val="new">New &le; <span class="m-lbl">6</span>m</button>
+        <button class="seg-btn" data-val="hot">Hot Pitch</button>
+        <button class="seg-btn" data-val="email">Has Email</button>
       </div>
 
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center; flex:1; justify-content:flex-end;">
-        <div class="search-pill">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input id="searchInput" type="search" placeholder="Search businesses, phone, email…" />
+      <div class="filter-right">
+        <select class="ios-select" id="crmFilter" title="Filter by CRM stage">
+          <option value="">All Stages</option>
+          <option value="New">New</option>
+          <option value="Contacted">Contacted</option>
+          <option value="Replied">Replied</option>
+          <option value="Meeting">Meeting</option>
+          <option value="Won">Won</option>
+          <option value="Skipped">Skipped</option>
+        </select>
+        <select class="ios-select" id="catSelect"><option value="">All Categories</option></select>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+          <input class="ios-input with-icon" id="searchInput" type="search" placeholder="Search leads or pitch…" />
         </div>
-        <select class="ios-select" id="catFilter"><option value="">All Categories</option></select>
-        <button class="ios-btn" id="layoutToggleBtn" onclick="toggleDirLayout()">List View</button>
+        <div class="segmented" id="layoutSeg">
+          <div class="seg-thumb"></div>
+          <button class="seg-btn active" data-val="cards">Cards</button>
+          <button class="seg-btn" data-val="table">List</button>
+        </div>
       </div>
     </div>
 
-    <div id="dirCards" class="leads-grid"></div>
-    <div id="dirTable" class="ios-table-wrap glass" style="display:none"></div>
-  </section>
-
-  <!-- VIEW 3: MAP -->
-  <section class="view-pane" id="view-map">
-    <div class="map-stage glass" id="mapStage">
-      <div class="map-rings"></div>
-      <div class="map-card glass-strong" id="mapCard">
-        <div style="font-size:0.86rem; font-weight:600; margin-bottom:2px;">Geographic Distribution</div>
-        <div style="font-size:0.8rem; color:var(--ink-3);">Select any pin to view freshness and contact details. Green pulsing pins mark new businesses.</div>
-      </div>
+    <div class="leads-grid" id="cardsGrid"></div>
+    <div class="table-shell glass" id="tableShell" style="display:none;">
+      <div class="table-scroll" id="tableBody"></div>
     </div>
   </section>
-</div>
+</main>
 
-<!-- SLIDE-UP LIQUID GLASS SCANNER SHEET -->
-<div class="sheet-backdrop" id="scanBackdrop" onclick="if(event.target===this) closeScanSheet()">
-  <div class="sheet-dialog glass-strong">
-    <div class="sheet-head" style="margin-bottom:16px;">
+<!-- iOS Modal Sheet: New Multi-Category Scan (English + Arabic) -->
+<div class="sheet-backdrop" id="scanSheet" onclick="if(event.target===this) closeScanSheet()">
+  <div class="sheet">
+    <div class="sheet-head">
       <div>
-        <div class="sheet-title" style="font-size:1.18rem;">New Multi-Category Scan</div>
-        <div class="sheet-sub">Discover recently opened businesses across selected categories</div>
+        <div class="sheet-title">New Multi-Category Scan</div>
+        <div style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;">Discover newly opened businesses across English &amp; Arabic Google Maps</div>
       </div>
       <button class="ios-btn ios-btn-icon" onclick="closeScanSheet()" aria-label="Close">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
       </button>
     </div>
 
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-      <span style="font-size:0.82rem; font-weight:620; color:var(--ink-2);">Categories</span>
-      <div style="display:flex; gap:10px;">
-        <button class="mini-pill" onclick="selectAllCats(true)">Select All 12</button>
-        <button class="mini-pill" onclick="selectAllCats(false)">Clear</button>
+      <span style="font-size:0.8rem; font-weight:600; color:var(--ink-2);">Categories</span>
+      <div style="display:flex; gap:8px;">
+        <button class="act-pill" onclick="selectAllCats(true)">Select All 12</button>
+        <button class="act-pill" onclick="selectAllCats(false)">Clear</button>
       </div>
     </div>
-    <div class="cat-pills" id="catPills"></div>
+    <div class="cat-pills" id="sheetCats"></div>
 
-    <div style="font-size:0.82rem; font-weight:620; color:var(--ink-2); margin-bottom:8px;">Locations</div>
-    <div class="cat-pills" id="locPills" style="margin-bottom:10px;"></div>
+    <div style="font-size:0.8rem; font-weight:600; color:var(--ink-2); margin-bottom:9px;">Locations</div>
+    <div class="cat-pills" id="sheetLocs" style="margin-bottom:10px;"></div>
     <div style="display:flex; gap:8px; margin-bottom:16px;">
-      <input class="ios-input" id="newLocInput" placeholder="Add city or neighborhood (e.g. Alexandria Egypt, Dubai Marina)…" />
+      <input class="ios-input" id="addLocInput" style="flex:1" placeholder="Add city or district (e.g. Alexandria Egypt, Riyadh)…" />
       <button class="ios-btn" onclick="addLocation()">Add</button>
     </div>
 
-    <div class="ios-group">
-      <div class="ios-row">
+    <div style="font-size:0.8rem; font-weight:600; color:var(--ink-2); margin-bottom:8px;">Custom Queries (English or Arabic, one per line)</div>
+    <textarea class="ios-textarea" id="customQueries" rows="2" placeholder="e.g. pilates studio New Cairo&#10;عيادة اسنان المعادي" style="margin-bottom:16px;"></textarea>
+
+    <div class="settings-list">
+      <div class="setting-row">
         <div>
-          <div style="font-weight:560;">Extract Website Emails</div>
-          <div style="font-size:0.78rem; color:var(--ink-3);">Visit each business website to pull contact emails</div>
+          <div>Include Arabic Queries</div>
+          <div class="setting-desc">Searches Arabic + English listings for 2x local new-business coverage</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optArabic" checked onchange="renderScanSelectors()" /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Extract Website Emails</div>
+          <div class="setting-desc">Visits each website to pull contact email addresses</div>
         </div>
         <label class="ios-switch"><input type="checkbox" id="optEmail" checked /><span class="ios-slider"></span></label>
       </div>
-      <div class="ios-row">
+      <div class="setting-row">
         <div>
-          <div style="font-weight:560;">Deep Freshness Check</div>
-          <div style="font-size:0.78rem; color:var(--ink-3);">Inspect extended review dates to verify age &le; 6 months</div>
+          <div>Deep Freshness Check</div>
+          <div class="setting-desc">Inspects extended review history to verify &le; 6-month age</div>
         </div>
         <label class="ios-switch"><input type="checkbox" id="optExtraReviews" checked /><span class="ios-slider"></span></label>
       </div>
-      <div class="ios-row">
-        <div style="font-weight:560;">Scroll Depth &amp; Sub-Niches</div>
+      <div class="setting-row">
+        <div>
+          <div>Auto-Audit Websites</div>
+          <div class="setting-desc">Checks SSL, load speed, mobile viewport &amp; Linktree/social-only links</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="optAutoAudit" checked /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Scroll Depth &amp; Sub-Niches</div>
+          <div class="setting-desc">Controls how many places are pulled per category</div>
+        </div>
         <div style="display:flex; gap:8px;">
           <select class="ios-select" id="optDepth">
             <option value="1">Depth 1 (~20)</option>
@@ -728,22 +729,17 @@
             <option value="3">Depth 3 (~55)</option>
             <option value="5">Depth 5 (~100)</option>
           </select>
-          <select class="ios-select" id="optTerms">
-            <option value="1" selected>1 term / cat</option>
-            <option value="2">2 terms / cat</option>
-            <option value="3">3 terms / cat</option>
+          <select class="ios-select" id="optTerms" onchange="renderScanSelectors()">
+            <option value="1" selected>1 term/cat</option>
+            <option value="2">2 terms/cat</option>
+            <option value="3">3 terms/cat</option>
           </select>
         </div>
       </div>
     </div>
 
-    <div style="margin-bottom:18px;">
-      <div style="font-size:0.82rem; font-weight:620; color:var(--ink-2); margin-bottom:7px;">Custom Queries (optional, one per line)</div>
-      <textarea class="ios-input" id="customQueries" rows="2" placeholder="pilates studio New Cairo"></textarea>
-    </div>
-
     <div style="display:flex; align-items:center; justify-content:space-between; gap:12px;">
-      <span class="app-count" id="queueSummary">0 queries ready</span>
+      <span id="queuedLabel" style="font-size:0.82rem; font-weight:600; color:var(--ink-3);">0 queries queued</span>
       <div style="display:flex; gap:8px;">
         <button class="ios-btn" onclick="closeScanSheet()">Cancel</button>
         <button class="ios-btn ios-btn-blue" onclick="startScan()">Start Scan</button>
@@ -752,12 +748,80 @@
   </div>
 </div>
 
-<!-- SHOWCASE PRESENTATION SHEET -->
-<div class="sheet-backdrop" id="showcaseBackdrop" onclick="if(event.target===this) closeShowcase()">
-  <div class="sheet-dialog glass-strong" style="width:min(660px, 100%)">
-    <div class="cap-track" style="height:4px; margin-bottom:22px;"><div id="scBar" class="cap-fill" style="width:0%; background:var(--blue); transition:width 0.12s linear;"></div></div>
+<!-- iOS Modal Sheet: Smart Bilingual Outreach & CRM -->
+<div class="sheet-backdrop" id="outreachSheet" onclick="if(event.target===this) closeOutreach()">
+  <div class="sheet" style="width:min(650px, 100%);">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="outName">Outreach Composer</div>
+        <div id="outSub" style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;"></div>
+      </div>
+      <button class="ios-btn ios-btn-icon" onclick="closeOutreach()" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div class="pitch-box" style="margin-bottom:16px;">
+      <span class="pitch-lbl">Detected Pitch Angle</span>
+      <div id="outPitch"></div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <div class="segmented" id="outLangSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="en">English</button>
+        <button class="seg-btn" data-val="ar">العربية</button>
+      </div>
+      <div class="segmented" id="outChanSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="whatsapp">WhatsApp</button>
+        <button class="seg-btn" data-val="email">Email</button>
+      </div>
+    </div>
+
+    <div id="outSubjectWrap" style="display:none; margin-bottom:10px;">
+      <div style="font-size:0.76rem; font-weight:600; color:var(--ink-3); margin-bottom:5px;">Email Subject</div>
+      <input class="ios-input" id="outSubject" style="width:100%; border-radius:14px;" />
+    </div>
+
+    <div style="font-size:0.76rem; font-weight:600; color:var(--ink-3); margin-bottom:5px;">Personalized Message (Editable)</div>
+    <textarea class="ios-textarea" id="outMessage" rows="6" style="margin-bottom:16px;"></textarea>
+
+    <div class="settings-list">
+      <div class="setting-row">
+        <span>CRM Stage</span>
+        <select class="ios-select" id="outCrmStage">
+          <option value="New">New</option>
+          <option value="Contacted">Contacted</option>
+          <option value="Replied">Replied</option>
+          <option value="Meeting">Meeting</option>
+          <option value="Won">Won</option>
+          <option value="Skipped">Skipped</option>
+        </select>
+      </div>
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+        <span>Notes &amp; Follow-Up</span>
+        <textarea class="ios-textarea" id="outNotes" rows="2" placeholder="Add call notes, decision maker name, or follow-up reminder…"></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="ios-btn ios-btn-green" id="btnSendWa" onclick="sendWhatsApp()">Open WhatsApp</button>
+        <button class="ios-btn ios-btn-blue" id="btnSendEmail" onclick="sendEmail()">Open Email App</button>
+        <button class="ios-btn" onclick="copyOutreach()">Copy Text</button>
+      </div>
+      <button class="ios-btn" onclick="saveOutreachCrm()">Save CRM</button>
+    </div>
+  </div>
+</div>
+
+<!-- iOS Presentation Showcase Sheet -->
+<div class="sheet-backdrop" id="showcaseSheet" onclick="if(event.target===this) closeShowcase()">
+  <div class="sheet" style="width:min(640px, 100%);">
+    <div class="scan-track" style="margin-top:0; margin-bottom:22px;"><div class="scan-fill" id="scProgress" style="width:0%"></div></div>
     <div id="scBody"></div>
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; padding-top:16px; border-top:1px solid var(--hairline);">
       <div style="display:flex; gap:8px;">
         <button class="ios-btn" onclick="stepSc(-1)">Previous</button>
         <button class="ios-btn" id="scPauseBtn" onclick="toggleScPause()">Pause</button>
@@ -768,137 +832,159 @@
   </div>
 </div>
 
-<div class="toast-pill glass-strong" id="toast"></div>
+<div class="toast" id="toast"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+const ICONS = {
+  mail: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"></rect><path d="m22 7-10 6L2 7"></path></svg>',
+  phone: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>',
+  globe: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>',
+  pin: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>',
+  clock: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+};
+
 let CATALOG = [];
 let LOCATIONS = [];
 let selectedCats = new Set(["healthcare", "real_estate", "food", "fitness"]);
 let selectedLocs = new Set(["Maadi Cairo"]);
 let LEADS = [];
-let activeView = "overview";
+let currentView = "overview";
+let lookbackMonths = 6;
 let activeFilter = "all";
 let activeCat = "";
+let activeCrm = "";
 let searchTerm = "";
-let dirLayout = "cards";
-let lookbackMonths = 6;
+let layoutMode = "cards";
+
+// Outreach Sheet State
+let activeLead = null;
+let outLang = "en";
+let outChan = "whatsapp";
+let repositionOutLang = () => {};
+let repositionOutChan = () => {};
+
+// Leaflet Map State
+let leafletMap = null;
+let tileLayer = null;
+let markersLayer = null;
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
 }
-
 function showToast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(window.__tt);
-  window.__tt = setTimeout(() => t.classList.remove("show"), 2400);
+  window.__tt = setTimeout(() => t.classList.remove("show"), 2300);
 }
-
 function copyText(val, label) {
-  navigator.clipboard?.writeText(val).then(() => showToast("Copied " + label));
+  navigator.clipboard?.writeText(val).then(() => showToast(`Copied ${label}`));
 }
 
-/* Segmented Control Spring Thumb Positioning */
-function positionSegThumb(container) {
-  const active = container.querySelector(".seg-btn.active");
-  const thumb = container.querySelector(".seg-thumb");
-  if (!active || !thumb) return;
-  thumb.style.width = active.offsetWidth + "px";
-  thumb.style.transform = `translateX(${active.offsetLeft - 3}px)`;
-}
+function setupSegmented(id, onChange) {
+  const el = document.getElementById(id);
+  const thumb = el.querySelector(".seg-thumb");
+  const btns = Array.from(el.querySelectorAll(".seg-btn"));
 
-function initSegmented(id, onChange) {
-  const wrap = document.getElementById(id);
-  wrap.querySelectorAll(".seg-btn").forEach(btn => {
+  function positionThumb(btn) {
+    if (!btn || !btn.offsetWidth) return;
+    thumb.style.width = btn.offsetWidth + "px";
+    thumb.style.transform = `translateX(${btn.offsetLeft - 3}px)`;
+  }
+
+  btns.forEach(btn => {
     btn.onclick = () => {
-      wrap.querySelectorAll(".seg-btn").forEach(b => b.classList.remove("active"));
+      btns.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      positionSegThumb(wrap);
-      onChange(btn);
+      positionThumb(btn);
+      onChange(btn.dataset.val);
     };
   });
-  requestAnimationFrame(() => positionSegThumb(wrap));
+
+  const active = btns.find(b => b.classList.contains("active")) || btns[0];
+  requestAnimationFrame(() => positionThumb(active));
+  window.addEventListener("resize", () => positionThumb(el.querySelector(".seg-btn.active")));
+  return () => positionThumb(el.querySelector(".seg-btn.active"));
 }
 
-function switchView(view) {
-  activeView = view;
-  document.querySelectorAll(".view-pane").forEach(p => p.classList.remove("active"));
-  document.getElementById("view-" + view).classList.add("active");
-  const nav = document.getElementById("mainNavSeg");
-  nav.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
-  positionSegThumb(nav);
-  if (view === "directory") requestAnimationFrame(() => positionSegThumb(document.getElementById("filterSeg")));
-  if (view === "map") renderMap();
-}
-
-/* Theme Toggle */
 function toggleTheme() {
-  const root = document.documentElement;
-  const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-  root.setAttribute("data-theme", next);
-  localStorage.setItem("lp_theme", next);
-  document.getElementById("themeIcon").innerHTML = next === "dark"
-    ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>'
-    : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+  const html = document.documentElement;
+  const dark = html.getAttribute("data-theme") === "dark";
+  const next = dark ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+  document.getElementById("themeIcon").innerHTML = dark
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>'
+    : '<circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path>';
+  updateMapTiles();
 }
 
-/* Export Menu */
 function toggleExportMenu(e) {
   e.stopPropagation();
-  document.getElementById("exportPopover").classList.toggle("open");
+  document.getElementById("exportMenu").classList.toggle("open");
 }
-function closeExportMenu() {
-  document.getElementById("exportPopover").classList.remove("open");
-}
-document.addEventListener("click", closeExportMenu);
+document.addEventListener("click", () => document.getElementById("exportMenu").classList.remove("open"));
 
 function updateExportLinks() {
   const m = lookbackMonths;
-  document.getElementById("exVisualOpen").href = `/api/export/visual?months=${m}`;
-  document.getElementById("exVisualDl").href = `/api/export/visual?months=${m}&download=1`;
-  document.getElementById("exExcel").href = `/api/export/excel?months=${m}`;
-  document.getElementById("exCsvNew").href = `/api/export/csv/new?months=${m}`;
-  document.getElementById("exCsvEmail").href = `/api/export/csv/email?months=${m}`;
-  document.getElementById("exCsvPhone").href = `/api/export/csv/phone?months=${m}`;
-  document.querySelectorAll(".m-num").forEach(el => el.textContent = m);
+  document.getElementById("linkVisualOpen").href = `/api/export/visual?months=${m}`;
+  document.getElementById("linkVisualDown").href = `/api/export/visual?months=${m}&download=1`;
+  document.getElementById("linkExcel").href = `/api/export/excel?months=${m}`;
+  document.getElementById("linkCsvNew").href = `/api/export/csv/new?months=${m}`;
+  document.getElementById("linkCsvEmail").href = `/api/export/csv/email?months=${m}`;
+  document.getElementById("linkCsvPhone").href = `/api/export/csv/phone?months=${m}`;
+  document.getElementById("navSubtitle").textContent = `New businesses · Last ${m} months`;
+  document.querySelectorAll(".m-lbl").forEach(el => el.textContent = m);
 }
 
-/* Scanner Sheet */
-function openScanSheet() { document.getElementById("scanBackdrop").classList.add("open"); }
-function closeScanSheet() { document.getElementById("scanBackdrop").classList.remove("open"); }
+/* Website Health Audit */
+async function runAudit() {
+  const res = await fetch("/api/audit/run", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ months: lookbackMonths }),
+  });
+  const data = await res.json();
+  showToast(data.message);
+  if (data.ok) setScanState(data.status);
+}
 
-async function initCatalog() {
+/* Scan Sheet */
+function openScanSheet() { document.getElementById("scanSheet").classList.add("open"); }
+function closeScanSheet() { document.getElementById("scanSheet").classList.remove("open"); }
+
+async function loadCatalog() {
   const res = await fetch("/api/categories");
   const data = await res.json();
   CATALOG = data.categories;
   LOCATIONS = data.default_locations;
-  renderScanOptions();
+  renderScanSelectors();
 }
 
-function renderScanOptions() {
-  document.getElementById("catPills").innerHTML = CATALOG.map(c => `
-    <button class="cat-pill ${selectedCats.has(c.id) ? 'selected' : ''}" onclick="toggleCat('${c.id}')">${esc(c.name)}</button>
+function renderScanSelectors() {
+  document.getElementById("sheetCats").innerHTML = CATALOG.map(c => `
+    <button type="button" class="select-pill ${selectedCats.has(c.id) ? 'selected' : ''}" onclick="toggleCat('${c.id}')">${esc(c.name)}</button>
   `).join("");
-  document.getElementById("locPills").innerHTML = LOCATIONS.map(l => `
-    <button class="cat-pill ${selectedLocs.has(l) ? 'selected' : ''}" onclick="toggleLoc('${esc(l)}')">${esc(l)}</button>
+  document.getElementById("sheetLocs").innerHTML = LOCATIONS.map(l => `
+    <button type="button" class="select-pill ${selectedLocs.has(l) ? 'selected' : ''}" onclick="toggleLoc('${esc(l)}')">${esc(l)}</button>
   `).join("");
   const terms = Number(document.getElementById("optTerms").value || 1);
+  const arMult = document.getElementById("optArabic").checked ? 2 : 1;
   const custom = document.getElementById("customQueries").value.split("\n").filter(x => x.trim()).length;
-  const count = selectedCats.size * selectedLocs.size * terms + custom;
-  document.getElementById("queueSummary").textContent = `${count} ${count === 1 ? "query" : "queries"} queued`;
+  const total = selectedCats.size * selectedLocs.size * terms * arMult + custom;
+  document.getElementById("queuedLabel").textContent = `${total} ${total === 1 ? 'query' : 'queries'} queued${arMult === 2 ? ' (EN + AR)' : ''}`;
 }
-function toggleCat(id) { selectedCats.has(id) ? selectedCats.delete(id) : selectedCats.add(id); renderScanOptions(); }
-function selectAllCats(all) { selectedCats = all ? new Set(CATALOG.map(c => c.id)) : new Set(); renderScanOptions(); }
-function toggleLoc(l) { selectedLocs.has(l) ? selectedLocs.delete(l) : selectedLocs.add(l); renderScanOptions(); }
+function toggleCat(id) { selectedCats.has(id) ? selectedCats.delete(id) : selectedCats.add(id); renderScanSelectors(); }
+function selectAllCats(all) { selectedCats = all ? new Set(CATALOG.map(c => c.id)) : new Set(); renderScanSelectors(); }
+function toggleLoc(l) { selectedLocs.has(l) ? selectedLocs.delete(l) : selectedLocs.add(l); renderScanSelectors(); }
 function addLocation() {
-  const inp = document.getElementById("newLocInput");
-  const v = inp.value.trim();
-  if (!v) return;
-  if (!LOCATIONS.includes(v)) LOCATIONS.push(v);
-  selectedLocs.add(v);
+  const inp = document.getElementById("addLocInput");
+  const val = inp.value.trim();
+  if (!val) return;
+  if (!LOCATIONS.includes(val)) LOCATIONS.push(val);
+  selectedLocs.add(val);
   inp.value = "";
-  renderScanOptions();
+  renderScanSelectors();
 }
 
 async function startScan() {
@@ -912,58 +998,50 @@ async function startScan() {
     months: lookbackMonths,
     extract_emails: document.getElementById("optEmail").checked,
     extra_reviews: document.getElementById("optExtraReviews").checked,
+    include_arabic: document.getElementById("optArabic").checked,
+    auto_audit: document.getElementById("optAutoAudit").checked,
   };
   const res = await fetch("/api/scan/start", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
   });
   const data = await res.json();
   showToast(data.message);
-  if (data.ok) {
-    closeScanSheet();
-    setScanState(data.status);
-  }
+  if (data.ok) { closeScanSheet(); setScanState(data.status); }
 }
 
 async function stopScan() {
   await fetch("/api/scan/stop", { method: "POST" });
-  showToast("Stopping scan…");
+  showToast("Stopping task…");
 }
 
 function setScanState(st) {
   const running = Boolean(st && st.running);
-  document.getElementById("liveIsland").classList.toggle("active", running);
+  document.getElementById("scanPillWrap").classList.toggle("active", running);
   if (running) {
-    document.getElementById("islandTitle").textContent = "Scanning " + (st.current_query || "Google Maps");
-    document.getElementById("islandCounter").textContent = `${st.completed_queries} / ${st.total_queries}`;
+    const pct = st.total_queries ? Math.round((st.completed_queries / st.total_queries) * 100) : 0;
+    document.getElementById("scanTitle").textContent = st.current_query || (st.mode === "audit" ? "Auditing websites…" : "Scanning…");
+    document.getElementById("scanCount").textContent = st.mode === "audit"
+      ? `${st.completed_queries} of ${st.total_queries} sites`
+      : `${st.completed_queries} of ${st.total_queries} · +${st.added_this_run} added`;
+    document.getElementById("scanFill").style.width = Math.max(pct, 6) + "%";
   }
 }
 
 function connectSSE() {
   const es = new EventSource("/api/scan/stream");
   es.addEventListener("status", e => setScanState(JSON.parse(e.data)));
-  es.addEventListener("log", e => {
-    document.getElementById("islandSub").textContent = JSON.parse(e.data).message;
-  });
-  es.addEventListener("progress", e => {
-    setScanState(JSON.parse(e.data).status);
-    loadLeads();
-  });
-  es.addEventListener("done", e => {
-    setScanState(JSON.parse(e.data));
-    showToast("Scan complete — reports updated");
-    loadLeads();
-  });
+  es.addEventListener("log", e => { document.getElementById("scanLog").textContent = JSON.parse(e.data).message; });
+  es.addEventListener("progress", e => { const d = JSON.parse(e.data); setScanState(d.status); loadLeads(); });
+  es.addEventListener("done", e => { setScanState(JSON.parse(e.data)); showToast("Task complete · Exports updated"); loadLeads(); });
 }
 
-/* Smooth Number Counter */
-function countUp(el, target) {
-  const from = Number(el.dataset.v || 0);
-  el.dataset.v = target;
-  const t0 = performance.now();
+function animateNum(el, target) {
+  const prev = Number(el.dataset.prev || 0);
+  el.dataset.prev = target;
+  const start = performance.now();
   function frame(now) {
-    const p = Math.min((now - t0) / 620, 1);
-    const eased = 1 - Math.pow(1 - p, 3);
-    el.textContent = Math.round(from + (target - from) * eased).toLocaleString();
+    const p = Math.min((now - start) / 600, 1);
+    el.textContent = Math.round(prev + (target - prev) * (1 - Math.pow(1 - p, 3))).toLocaleString();
     if (p < 1) requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -973,358 +1051,512 @@ async function loadLeads() {
   const res = await fetch(`/api/leads?months=${lookbackMonths}`);
   const data = await res.json();
   LEADS = data.leads || [];
-  document.getElementById("navCount").textContent = `${LEADS.length} businesses`;
   setScanState(data.scan_status);
   renderKPIs(data);
-  renderAnalytics();
-  renderHighlights();
+  renderAnalytics(data);
+  renderMap();
   renderDirectory();
-  if (activeView === "map") renderMap();
 }
 
 function renderKPIs(data) {
-  const pctNew = data.total ? Math.round((data.new_count / data.total) * 100) + "%" : "0%";
-  const items = [
+  const contacted = (data.crm_counts?.Contacted || 0) + (data.crm_counts?.Replied || 0) + (data.crm_counts?.Meeting || 0) + (data.crm_counts?.Won || 0);
+  const cards = [
     {
-      lbl: "Total Businesses", val: data.total, tag: "Deduplicated", filter: "all",
-      bg: "var(--blue-soft)", col: "var(--blue)",
-      svg: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>'
+      label: "Total Businesses", val: data.total, sub: `${new Set(LEADS.map(l => l.category_group)).size} categories · ${contacted} in outreach`,
+      bg: "var(--blue-soft)", color: "var(--blue)",
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>'
     },
     {
-      lbl: `New (Last ${lookbackMonths}m)`, val: data.new_count, tag: pctNew + " of total", filter: "new",
-      bg: "var(--green-soft)", col: "var(--green)",
-      svg: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>'
+      label: `New Last ${lookbackMonths} Months`, val: data.new_count, sub: `Detected via review history & listings`,
+      bg: "var(--green-soft)", color: "var(--green)",
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15 14"></polyline></svg>'
     },
     {
-      lbl: "With Email", val: data.email_count, tag: "Cold email ready", filter: "email",
-      bg: "var(--indigo-soft)", col: "var(--indigo)",
-      svg: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3 7 9 6 9-6"/>'
+      label: "No Real Website", val: data.hot_no_website, sub: `${data.no_website_only || 0} none · ${data.social_only_count || 0} social/Linktree only`,
+      bg: "var(--orange-soft)", color: "var(--orange)",
+      icon: ICONS.globe
     },
     {
-      lbl: "No Website", val: data.hot_no_website, tag: "Phone / WhatsApp", filter: "hot",
-      bg: "var(--orange-soft)", col: "var(--orange)",
-      svg: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/>'
+      label: "Sites Needing Upgrade", val: data.needs_upgrade_count || 0, sub: `${data.email_count} total leads with email`,
+      bg: "var(--indigo-soft)", color: "var(--indigo)",
+      icon: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>'
     }
   ];
   const grid = document.getElementById("kpiGrid");
-  grid.innerHTML = items.map(it => `
-    <div class="kpi-card glass" onclick="jumpToFilter('${it.filter}')">
-      <div class="kpi-top">
-        <div class="kpi-icon" style="background:${it.bg}; color:${it.col}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${it.svg}</svg>
-        </div>
-        <span class="kpi-tag">${it.tag}</span>
+  grid.innerHTML = cards.map((c, i) => `
+    <div class="kpi-card glass" style="animation-delay:${i * 55}ms">
+      <div class="kpi-head">
+        <span class="kpi-label">${c.label}</span>
+        <span class="kpi-icon" style="background:${c.bg}; color:${c.color}">${c.icon}</span>
       </div>
-      <div class="kpi-val" data-target="${it.val}">0</div>
-      <div class="kpi-lbl">${it.lbl}</div>
+      <div class="kpi-value" data-target="${c.val}">0</div>
+      <div class="kpi-sub">${c.sub}</div>
     </div>
   `).join("");
-  grid.querySelectorAll(".kpi-val").forEach(el => countUp(el, Number(el.dataset.target)));
+  grid.querySelectorAll(".kpi-value").forEach(el => animateNum(el, Number(el.dataset.target)));
 }
 
-function jumpToFilter(f) {
-  activeFilter = f;
-  switchView("directory");
-  const seg = document.getElementById("filterSeg");
-  seg.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.filter === f));
-  requestAnimationFrame(() => positionSegThumb(seg));
-  renderDirectory();
-}
-
-function renderAnalytics() {
-  const colors = ["var(--blue)", "var(--green)", "var(--indigo)", "var(--orange)", "#32ade6", "#af52de"];
+function renderAnalytics(data) {
+  const colors = ["#007aff", "#34c759", "#5856d6", "#ff9500", "#af52de", "#32ade6"];
   const map = {};
   LEADS.forEach(l => {
     const g = l.category_group || "Other Local Business";
-    map[g] = map[g] || { total: 0, n: 0 };
+    map[g] = map[g] || { total: 0, hot: 0 };
     map[g].total++;
-    if (l.is_new_6m) map[g].n++;
+    if (l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade") map[g].hot++;
   });
   const sorted = Object.entries(map).sort((a, b) => b[1].total - a[1].total);
-  document.getElementById("catCountPill").textContent = `${sorted.length} ${sorted.length === 1 ? "group" : "groups"}`;
-  const maxC = Math.max(...sorted.map(x => x[1].total), 1);
+  const maxVal = Math.max(...sorted.map(x => x[1].total), 1);
 
-  document.getElementById("catBars").innerHTML = sorted.slice(0, 7).map(([name, st], i) => {
-    const pct = Math.max(8, Math.round((st.total / maxC) * 100));
+  document.getElementById("catBars").innerHTML = sorted.slice(0, 6).map(([name, st], i) => {
+    const pct = Math.max(8, Math.round((st.total / maxVal) * 100));
     return `
-      <div class="cat-row" onclick="jumpToCategory('${esc(name)}')">
-        <div class="cat-row-top">
-          <span class="cat-name">${esc(name)}</span>
-          <span class="cat-stat"><strong>${st.total}</strong> &middot; ${st.n} new</span>
+      <div class="cat-bar-item ${activeCat === name ? 'selected' : ''}" onclick="toggleCategoryFilter('${esc(name)}')">
+        <div class="cat-bar-top">
+          <span class="cat-bar-name">${esc(name)}</span>
+          <span class="cat-bar-counts"><strong>${st.total}</strong> total · <span style="color:var(--orange)">${st.hot} hot pitch</span></span>
         </div>
-        <div class="cap-track">
-          <div class="cap-fill" style="width:${pct}%; background:${colors[i % colors.length]}"></div>
+        <div class="cat-bar-track">
+          <div class="cat-bar-fill" style="width:${pct}%; background:${colors[i % colors.length]}"></div>
         </div>
       </div>
     `;
   }).join("") || '<div style="color:var(--ink-3); font-size:0.86rem;">No categories scanned yet.</div>';
 
-  // Category select
-  const sel = document.getElementById("catFilter");
-  const cur = sel.value;
-  sel.innerHTML = '<option value="">All Categories</option>' + sorted.map(([n, st]) => `<option value="${esc(n)}">${esc(n)} (${st.total})</option>`).join("");
-  sel.value = cur;
+  const sel = document.getElementById("catSelect");
+  sel.innerHTML = '<option value="">All Categories</option>' + sorted.map(([n, st]) =>
+    `<option value="${esc(n)}">${esc(n)} (${st.total})</option>`
+  ).join("");
+  sel.value = activeCat;
 
-  // Ring Chart
-  const emailCnt = LEADS.filter(l => (l.emails_list || []).length > 0).length;
-  const hotCnt = LEADS.filter(l => (l.emails_list || []).length === 0 && l.phone && !l.website).length;
-  const pwCnt = LEADS.filter(l => (l.emails_list || []).length === 0 && l.phone && l.website).length;
+  // Opportunity Donut
+  const noWeb = LEADS.filter(l => l.website_type === "None").length;
+  const socialOnly = LEADS.filter(l => l.website_type === "Social / Directory").length;
+  const upgrade = LEADS.filter(l => l.website_type === "Website" && (l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade")).length;
+  const healthy = Math.max(0, LEADS.length - noWeb - socialOnly - upgrade);
   const segs = [
-    { label: "Has Email", val: emailCnt, color: "var(--blue)" },
-    { label: "Phone · No Website", val: hotCnt, color: "var(--orange)" },
-    { label: "Phone · Website", val: pwCnt, color: "var(--green)" },
+    { label: "No Website", val: noWeb, color: "#ff9500" },
+    { label: "Social / Linktree Only", val: socialOnly, color: "#ff3b30" },
+    { label: "Site Needs Upgrade", val: upgrade, color: "#5856d6" },
+    { label: "Healthy Website", val: healthy, color: "#34c759" },
   ].filter(s => s.val > 0);
-  const tot = Math.max(LEADS.length, 1);
-  const r = 58, circ = 2 * Math.PI * r;
+  const total = Math.max(LEADS.length, 1), r = 60, circ = 2 * Math.PI * r;
   let off = 0;
   const arcs = segs.map(s => {
-    const len = Math.max(2, (s.val / tot) * circ - 4);
-    const out = `<circle cx="76" cy="76" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-off}" stroke-linecap="round" />`;
-    off += (s.val / tot) * circ;
-    return out;
+    const len = (s.val / total) * circ;
+    const html = `<circle cx="79" cy="79" r="${r}" fill="none" stroke="${s.color}" stroke-width="14" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-off}" />`;
+    off += len;
+    return html;
   }).join("");
 
-  document.getElementById("ringLayout").innerHTML = `
-    <div style="position:relative; width:152px; height:152px; display:grid; place-items:center;">
-      <svg width="152" height="152" viewBox="0 0 152 152" style="transform:rotate(-90deg)">
-        <circle cx="76" cy="76" r="${r}" fill="none" stroke="var(--seg-bg)" stroke-width="14" />
+  document.getElementById("donutBox").innerHTML = `
+    <div class="donut-svg-wrap">
+      <svg width="158" height="158" viewBox="0 0 158 158" style="transform:rotate(-90deg)">
+        <circle cx="79" cy="79" r="${r}" fill="none" stroke="var(--seg-bg)" stroke-width="14" />
         ${arcs}
       </svg>
-      <div style="position:absolute; text-align:center;">
-        <div style="font-size:1.45rem; font-weight:700; letter-spacing:-0.03em; font-variant-numeric:tabular-nums;">${LEADS.length}</div>
-        <div style="font-size:0.72rem; color:var(--ink-3);">Total</div>
-      </div>
+      <div class="donut-center"><strong>${LEADS.length}</strong><span>Audited</span></div>
     </div>
-    <div class="ring-legend">
+    <div class="donut-legend">
       ${segs.map(s => `
-        <div class="leg-item">
-          <span class="leg-left"><span class="leg-dot" style="background:${s.color}"></span>${s.label}</span>
-          <span class="leg-val">${s.val}</span>
+        <div class="legend-item">
+          <span class="legend-left"><span class="legend-dot" style="background:${s.color}"></span>${s.label}</span>
+          <strong style="font-variant-numeric:tabular-nums">${s.val} <span style="color:var(--ink-3); font-weight:500; font-size:0.75rem">(${Math.round((s.val/total)*100)}%)</span></strong>
         </div>
       `).join("")}
     </div>
   `;
 }
 
-function jumpToCategory(cat) {
-  activeCat = cat;
-  document.getElementById("catFilter").value = cat;
-  switchView("directory");
+function toggleCategoryFilter(cat) {
+  activeCat = activeCat === cat ? "" : cat;
+  renderAnalytics();
   renderDirectory();
 }
 
-function leadCardHTML(l, idx) {
-  const emails = l.emails_list || [];
-  const isHot = (l.lead_segment || "").includes("No Website (Hot)");
-  const wa = l.phone_norm || (l.phone || "").replace(/\D/g, "");
-  const barCol = l.freshness_score >= 75 ? "var(--green)" : (l.freshness_score >= 45 ? "var(--orange)" : "var(--ink-3)");
-  return `
-    <article class="lead-card glass" style="animation-delay:${Math.min(idx * 30, 260)}ms">
-      <div class="lead-head">
-        <div>
-          <div class="lead-title">${esc(l.business_name)}</div>
-          <div class="lead-meta">${esc(l.category_group)} &middot; ${esc(l.category || "Local Business")}</div>
-        </div>
-        <span class="rating-pill">${l.rating || "—"} (${l.review_count || 0})</span>
-      </div>
-
-      <div class="tags-row">
-        <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-neutral'}">${esc(l.freshness_status)}</span>
-        ${emails.length ? '<span class="tag tag-blue">Email</span>' : ''}
-        ${isHot ? '<span class="tag tag-orange">No Website</span>' : ''}
-      </div>
-
-      <div class="fresh-row" title="${esc(l.freshness_reason)}">
-        <span>Freshness ${l.freshness_score}%</span>
-        <div class="fresh-track"><div class="fresh-fill" style="width:${l.freshness_score}%; background:${barCol}"></div></div>
-      </div>
-
-      <div class="details-list">
-        <div class="detail-line" style="font-size:0.78rem; color:var(--ink-3);">${esc(l.freshness_reason)}</div>
-        ${emails.length ? `<div class="detail-line"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>${esc(emails.join(", "))}</span></div>` : ""}
-        ${l.phone ? `<div class="detail-line"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2Z"/></svg><span>${esc(l.phone)}</span></div>` : ""}
-        ${l.website
-          ? `<div class="detail-line"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z"/></svg><a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</a></div>`
-          : `<div class="detail-line" style="color:var(--orange); font-weight:520;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg><span>No website listed</span></div>`}
-      </div>
-
-      <div class="card-foot">
-        ${emails.length ? `<button class="mini-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
-        ${l.phone ? `<button class="mini-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
-        ${wa ? `<a class="mini-pill mini-pill-green" href="https://wa.me/${wa}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
-        ${l.maps_link ? `<a class="mini-pill" href="${esc(l.maps_link)}" target="_blank" rel="noopener">Maps</a>` : ""}
-      </div>
-    </article>
-  `;
+/* Real Interactive Street Map (Leaflet + Apple Maps-style Carto Positron / Dark Matter) */
+function updateMapTiles() {
+  if (!leafletMap || typeof L === "undefined") return;
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const url = isDark
+    ? "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
+    : "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+  if (tileLayer) leafletMap.removeLayer(tileLayer);
+  tileLayer = L.tileLayer(url, { attribution: "&copy; OpenStreetMap &copy; CARTO", maxZoom: 19 }).addTo(leafletMap);
 }
 
-function renderHighlights() {
-  const picks = LEADS.slice(0, 6);
-  document.getElementById("highlightsGrid").innerHTML = picks.map(leadCardHTML).join("")
-    || '<div style="color:var(--ink-3); font-size:0.88rem; padding:12px 0;">Start a scan to populate prospects.</div>';
+function renderMap() {
+  const container = document.getElementById("leafletMap");
+  const geo = LEADS.filter(l => typeof l.latitude === "number" && typeof l.longitude === "number");
+  if (!geo.length) return;
+
+  if (typeof L === "undefined") {
+    // Graceful offline fallback
+    container.className = "fallback-map";
+    container.innerHTML = '<div style="padding:24px; color:var(--ink-3);">Street map tiles require internet access. Showing ' + geo.length + ' geotagged businesses.</div>';
+    return;
+  }
+
+  if (!leafletMap) {
+    leafletMap = L.map("leafletMap", { zoomControl: true }).setView([geo[0].latitude, geo[0].longitude], 12);
+    updateMapTiles();
+    markersLayer = L.layerGroup().addTo(leafletMap);
+  }
+
+  markersLayer.clearLayers();
+  const bounds = [];
+  geo.forEach((l, idx) => {
+    const isHot = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable";
+    const bg = l.is_new_6m ? "#34c759" : (isHot ? "#ff9500" : "#007aff");
+    const icon = L.divIcon({
+      className: "",
+      html: `<div class="ios-map-dot ${l.is_new_6m ? 'pulse' : ''}" style="background:${bg}"></div>`,
+      iconSize: [14, 14],
+      iconAnchor: [7, 7],
+    });
+    const m = L.marker([l.latitude, l.longitude], { icon }).addTo(markersLayer);
+    const key = esc(l.place_id || l.business_name);
+    m.bindPopup(`
+      <div style="min-width:220px; font-family:var(--font);">
+        <div style="font-weight:700; font-size:0.95rem; margin-bottom:2px;">${esc(l.business_name)}</div>
+        <div style="font-size:0.78rem; color:var(--ink-3); margin-bottom:8px;">${esc(l.category_group)} · ${esc(l.freshness_status)}</div>
+        <div style="font-size:0.79rem; margin-bottom:10px; line-height:1.35;">${esc(l.pitch_angle || '')}</div>
+        <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Open Outreach</button>
+      </div>
+    `);
+    bounds.push([l.latitude, l.longitude]);
+  });
+
+  if (bounds.length && currentView === "map") {
+    leafletMap.invalidateSize();
+    leafletMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
+  }
 }
 
+/* CRM Updates */
+async function quickUpdateCrm(placeId, businessName, status) {
+  const res = await fetch("/api/leads/crm", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ place_id: placeId, business_name: businessName, crm_status: status, months: lookbackMonths }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    const match = LEADS.find(l => (placeId && l.place_id === placeId) || l.business_name === businessName);
+    if (match) match.crm_status = status;
+    showToast(`Marked as ${status}`);
+    renderDirectory();
+  }
+}
+
+/* Bilingual Smart Outreach Composer */
+function buildTemplate(lead, lang, chan) {
+  const name = lead.business_name || "there";
+  const cat = (lead.category || lead.category_group || "business").toLowerCase();
+  const rating = lead.rating ? `${lead.rating}★` : "";
+  const wtype = lead.website_type;
+  const audit = lead.website_audit_status;
+  const tech = lead.website_tech || "social page";
+  const issues = (lead.website_issues || []).slice(0, 2).join(" & ");
+
+  if (lang === "ar") {
+    let hook = `شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + ")" : ""}.`;
+    let offer = "";
+    if (wtype === "None") {
+      offer = `لاحظنا إنه لسه مفيش موقع إلكتروني خاص بيكم على جوجل — وده بيضيع عملاء كتير بيدوروا عليكم يومياً.\nنقدر نصمم لكم موقع احترافي سريع مع حجز أونلاين وربط مباشر بالواتساب في أقل من أسبوعين.`;
+    } else if (wtype === "Social / Directory") {
+      offer = `لاحظنا إن الرابط الموجود حالياً هو (${tech}) بس ومفيش موقع خاص باسم البراند.\nنقدر نعملكم موقع احترافي خاص بيكم يزود ثقة العملاء ويظهر في نتائج بحث جوجل بسهولة.`;
+    } else if (audit === "Broken / Unreachable") {
+      offer = `لاحظنا إن الموقع المسجل على خرائط جوجل حالياً مش بيفتح مع العملاء.\nنقدر نساعدكم نصلحه أو نعملكم نسخة جديدة سريعة ومناسبة للموبايل تضمن تحويل الزوار لعملاء.`;
+    } else if (audit === "Needs Upgrade") {
+      offer = `لاحظنا إن الموقع الحالي محتاج تحديث بسيط (${issues}) عشان يكون أسرع وأسهل في الحجز من الموبايل.\nنقدر نعملكم تطوير كامل يضاعف عدد الطلبات اللي بتوصلكم.`;
+    } else {
+      offer = `إحنا شركة برمجيات بنساعد الشركات والمراكز الجديدة تبني أنظمة حجز، مواقع، وتطبيقات تزود المبيعات وتنظم شغل العملاء.`;
+    }
+    const subj = `فكرة سريعة لتزويد عملاء ${name} من جوجل`;
+    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\nلو تحب ممكن أبعت لحضرتك نموذج مبدئي سريع ومجاني لشكل الموقع المقترح لـ ${name}. إيه أنسب وقت نتكلم فيه 5 دقايق؟`;
+    return { subject: subj, body };
+  }
+
+  // English
+  let hook = `I came across ${name} on Google Maps${rating ? ` — love the ${rating} rating!` : "."}`;
+  let offer = "";
+  if (wtype === "None") {
+    offer = `I noticed you don't have a website linked on your Google profile yet, which means people searching for a ${cat} nearby can't easily explore your services or book directly.\nWe build fast, mobile-first websites with built-in WhatsApp & booking flows for local businesses.`;
+  } else if (wtype === "Social / Directory") {
+    offer = `I noticed your Google listing currently points to ${tech} instead of an owned website. Having a dedicated site with online booking builds much stronger trust and converts Google Maps searchers directly.`;
+  } else if (audit === "Broken / Unreachable") {
+    offer = `I tried visiting the website linked on your Google Maps listing, and it appears to be down/unreachable right now. We'd love to help you relaunch a fast, modern site so you don't lose inbound customers.`;
+  } else if (audit === "Needs Upgrade") {
+    offer = `I ran a quick check on your website and spotted a couple of quick wins (${issues}) that could boost mobile conversions and bookings.`;
+  } else {
+    offer = `We help growing ${cat} teams build custom web portals, online booking flows, and lightweight CRM automations.`;
+  }
+  const subj = `Quick idea for ${name}'s online bookings`;
+  const body = `Hi ${name} team,\n\n${hook}\n\n${offer}\n\nWould you be open to me sending over a quick 1-minute mockup tailored to ${name}?`;
+  return { subject: subj, body };
+}
+
+function openOutreachByKey(key) {
+  const lead = LEADS.find(l => (l.place_id && l.place_id === key) || l.business_name === key);
+  if (lead) openOutreach(lead);
+}
+
+function openOutreach(lead) {
+  activeLead = lead;
+  document.getElementById("outName").textContent = lead.business_name;
+  document.getElementById("outSub").textContent = `${lead.category_group} · ${lead.phone || "No phone"} · ${lead.emails || "No email"}`;
+  document.getElementById("outPitch").textContent = lead.pitch_angle || "General outreach opportunity";
+  document.getElementById("outCrmStage").value = lead.crm_status || "New";
+  document.getElementById("outNotes").value = lead.notes || "";
+  document.getElementById("btnSendWa").style.display = lead.phone ? "" : "none";
+  document.getElementById("btnSendEmail").style.display = (lead.emails_list || []).length ? "" : "none";
+
+  refreshOutreachDraft();
+  document.getElementById("outreachSheet").classList.add("open");
+  requestAnimationFrame(() => { repositionOutLang(); repositionOutChan(); });
+}
+function closeOutreach() { document.getElementById("outreachSheet").classList.remove("open"); }
+
+function refreshOutreachDraft() {
+  if (!activeLead) return;
+  const tpl = buildTemplate(activeLead, outLang, outChan);
+  document.getElementById("outSubjectWrap").style.display = outChan === "email" ? "" : "none";
+  document.getElementById("outSubject").value = tpl.subject;
+  const msgEl = document.getElementById("outMessage");
+  msgEl.value = tpl.body;
+  msgEl.dir = outLang === "ar" ? "rtl" : "ltr";
+}
+
+async function saveOutreachCrm(overrideStage) {
+  if (!activeLead) return;
+  const stage = overrideStage || document.getElementById("outCrmStage").value;
+  const notes = document.getElementById("outNotes").value;
+  const res = await fetch("/api/leads/crm", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      place_id: activeLead.place_id,
+      business_name: activeLead.business_name,
+      crm_status: stage,
+      notes,
+      months: lookbackMonths,
+    }),
+  });
+  const data = await res.json();
+  if (data.ok) {
+    activeLead.crm_status = stage;
+    activeLead.notes = notes;
+    document.getElementById("outCrmStage").value = stage;
+    showToast(`Saved (${stage})`);
+    renderDirectory();
+  }
+}
+
+function sendWhatsApp() {
+  if (!activeLead) return;
+  const wa = activeLead.phone_norm || (activeLead.phone || "").replace(/\D/g, "");
+  if (!wa) { showToast("No phone number on this lead"); return; }
+  const text = encodeURIComponent(document.getElementById("outMessage").value);
+  window.open(`https://wa.me/${wa}?text=${text}`, "_blank", "noopener");
+  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted");
+}
+
+function sendEmail() {
+  if (!activeLead || !(activeLead.emails_list || []).length) { showToast("No email on this lead"); return; }
+  const to = activeLead.emails_list[0];
+  const sub = encodeURIComponent(document.getElementById("outSubject").value);
+  const body = encodeURIComponent(document.getElementById("outMessage").value);
+  window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
+  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted");
+}
+
+function copyOutreach() {
+  copyText(document.getElementById("outMessage").value, "message");
+}
+
+/* Filtering & Directory Rendering */
 function getFiltered() {
   return LEADS.filter(l => {
     const emails = l.emails_list || [];
+    const isHot = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade";
     if (activeFilter === "new" && !l.is_new_6m) return false;
+    if (activeFilter === "hot" && !isHot) return false;
     if (activeFilter === "email" && emails.length === 0) return false;
-    if (activeFilter === "hot" && !(emails.length === 0 && l.phone && !l.website)) return false;
     if (activeCat && l.category_group !== activeCat) return false;
+    if (activeCrm && (l.crm_status || "New") !== activeCrm) return false;
     if (searchTerm) {
-      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + l.phone + " " + l.emails + " " + l.address + " " + l.query).toLowerCase();
+      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + l.phone + " " + l.emails + " " + l.address + " " + (l.pitch_angle || "") + " " + (l.notes || "")).toLowerCase();
       if (!hay.includes(searchTerm)) return false;
     }
     return true;
   });
 }
 
-function toggleDirLayout() {
-  dirLayout = dirLayout === "cards" ? "table" : "cards";
-  document.getElementById("layoutToggleBtn").textContent = dirLayout === "cards" ? "List View" : "Card View";
-  renderDirectory();
+function renderAuditBadge(l) {
+  if (l.website_type === "None") return '<span class="tag tag-orange">No Website</span>';
+  if (l.website_type === "Social / Directory") return `<span class="tag tag-red">${esc(l.website_tech || "Social")} Only</span>`;
+  if (l.website_audit_status === "Broken / Unreachable") return '<span class="tag tag-red">Broken Site</span>';
+  if (l.website_audit_status === "Needs Upgrade") return '<span class="tag tag-indigo">Needs Upgrade</span>';
+  if (l.website_audit_status === "Healthy") return `<span class="tag tag-gray">${esc(l.website_tech || "Healthy Site")}</span>`;
+  return "";
 }
 
 function renderDirectory() {
   const list = getFiltered();
-  const cards = document.getElementById("dirCards");
-  const table = document.getElementById("dirTable");
-  if (dirLayout === "cards") {
-    cards.style.display = "grid";
-    table.style.display = "none";
-    cards.innerHTML = list.map(leadCardHTML).join("")
-      || '<div class="card-sheet glass" style="grid-column:1/-1; text-align:center; color:var(--ink-3);">No businesses match these filters.</div>';
+  const grid = document.getElementById("cardsGrid");
+  const tableShell = document.getElementById("tableShell");
+  const stages = ["New", "Contacted", "Replied", "Meeting", "Won", "Skipped"];
+
+  if (layoutMode === "cards") {
+    grid.style.display = "grid";
+    tableShell.style.display = "none";
+    if (!list.length) {
+      grid.innerHTML = '<div class="empty-state glass">No businesses match your current filters.</div>';
+      return;
+    }
+    grid.innerHTML = list.map((l, idx) => {
+      const emails = l.emails_list || [];
+      const crm = l.crm_status || "New";
+      const key = esc(l.place_id || l.business_name);
+      return `
+        <article class="lead-card glass" style="animation-delay:${Math.min(idx * 20, 240)}ms">
+          <div class="lead-top">
+            <div style="min-width:0;">
+              <div class="lead-title">${esc(l.business_name)}</div>
+              <div class="lead-meta">${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0})</div>
+            </div>
+            <select class="crm-select crm-${esc(crm)}" onchange="quickUpdateCrm('${esc(l.place_id || '')}', '${esc(l.business_name)}', this.value)" title="CRM Pipeline Stage">
+              ${stages.map(s => `<option value="${s}" ${s === crm ? 'selected' : ''}>${s}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="pill-row">
+            <span class="tag tag-blue">Opp ${l.opportunity_score || 50}%</span>
+            <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
+            ${renderAuditBadge(l)}
+            ${emails.length ? '<span class="tag tag-blue">Email</span>' : ''}
+          </div>
+
+          <div class="pitch-box">
+            <span class="pitch-lbl">Pitch Angle</span>
+            ${esc(l.pitch_angle || "Ready for outreach")}
+          </div>
+
+          <div class="info-list">
+            ${emails.length ? `<div class="info-row">${ICONS.mail}<span>${esc(emails.join(", "))}</span></div>` : ""}
+            ${l.phone ? `<div class="info-row">${ICONS.phone}<span>${esc(l.phone)}</span></div>` : ""}
+            ${l.website
+              ? `<div class="info-row">${ICONS.globe}<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>`
+              : ""}
+            ${l.notes ? `<div class="info-row">${ICONS.clock}<span style="color:var(--ink); font-size:0.79rem;">Note: ${esc(l.notes)}</span></div>` : ""}
+            ${l.address ? `<div class="info-row">${ICONS.pin}<span style="color:var(--ink-3); font-size:0.78rem;">${esc(l.address)}</span></div>` : ""}
+          </div>
+
+          <div class="card-footer">
+            <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach &amp; Notes</button>
+            ${emails.length ? `<button class="act-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
+            ${l.phone ? `<button class="act-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
+            ${l.maps_link ? `<a class="act-pill" href="${esc(l.maps_link)}" target="_blank" rel="noopener">Maps ↗</a>` : ""}
+          </div>
+        </article>
+      `;
+    }).join("");
   } else {
-    cards.style.display = "none";
-    table.style.display = "block";
-    table.innerHTML = `
-      <div class="ios-table-scroll">
-        <table>
-          <thead><tr>
-            <th>Business</th><th>Category</th><th>Freshness</th><th>Email</th><th>Phone</th><th>Website</th><th>Reviews</th>
-          </tr></thead>
-          <tbody>
-            ${list.map(l => `
+    grid.style.display = "none";
+    tableShell.style.display = "block";
+    document.getElementById("tableBody").innerHTML = `
+      <table>
+        <thead><tr>
+          <th>Business</th><th>Stage</th><th>Opp</th><th>Website Audit</th><th>Freshness</th><th>Contact</th><th>Action</th>
+        </tr></thead>
+        <tbody>
+          ${list.map(l => {
+            const key = esc(l.place_id || l.business_name);
+            const crm = l.crm_status || "New";
+            return `
               <tr>
-                <td style="color:var(--ink); font-weight:600;">${esc(l.business_name)}</td>
-                <td>${esc(l.category_group)}</td>
-                <td><span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-neutral'}">${esc(l.freshness_status)}</span></td>
-                <td>${esc(l.emails || "—")}</td>
-                <td style="white-space:nowrap">${esc(l.phone || "—")}</td>
-                <td>${l.website ? `<a style="color:var(--blue); text-decoration:none;" href="${esc(l.website)}" target="_blank">Open</a>` : '<span style="color:var(--orange); font-weight:560;">None</span>'}</td>
-                <td>${l.review_count || 0}</td>
+                <td><strong>${esc(l.business_name)}</strong><div style="font-size:0.75rem; color:var(--ink-3)">${esc(l.category_group)}</div></td>
+                <td><span class="tag crm-${esc(crm)}">${esc(crm)}</span></td>
+                <td style="font-weight:700; font-variant-numeric:tabular-nums">${l.opportunity_score || 50}%</td>
+                <td>${renderAuditBadge(l) || esc(l.website_audit_status || "—")}</td>
+                <td><span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span></td>
+                <td><div style="font-size:0.8rem">${esc(l.phone || "—")}</div><div style="font-size:0.75rem; color:var(--ink-3)">${esc(l.emails || "")}</div></td>
+                <td><button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach</button></td>
               </tr>
-            `).join("")}
-          </tbody>
-        </table>
-      </div>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
     `;
   }
 }
 
-function renderMap() {
-  const stage = document.getElementById("mapStage");
-  const card = document.getElementById("mapCard");
-  stage.querySelectorAll(".map-pin").forEach(p => p.remove());
-  const geo = LEADS.filter(l => typeof l.latitude === "number" && typeof l.longitude === "number");
-  if (!geo.length) return;
-  const lats = geo.map(l => l.latitude), lngs = geo.map(l => l.longitude);
-  const minLat = Math.min(...lats), maxLat = Math.max(...lats);
-  const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
-  const sLat = Math.max(maxLat - minLat, 0.012), sLng = Math.max(maxLng - minLng, 0.012);
-
-  geo.forEach(l => {
-    const pin = document.createElement("div");
-    pin.className = "map-pin" + (l.is_new_6m ? " is-new" : "");
-    pin.style.left = (10 + ((l.longitude - minLng) / sLng) * 80) + "%";
-    pin.style.top = (76 - ((l.latitude - minLat) / sLat) * 62) + "%";
-    pin.style.background = l.is_new_6m ? "var(--green)" : ((l.emails_list || []).length ? "var(--blue)" : "var(--orange)");
-    const show = () => {
-      stage.querySelectorAll(".map-pin").forEach(x => x.classList.remove("selected"));
-      pin.classList.add("selected");
-      card.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:5px;">
-          <strong style="font-size:0.95rem;">${esc(l.business_name)}</strong>
-          <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-neutral'}">${esc(l.freshness_status)}</span>
-        </div>
-        <div style="font-size:0.8rem; color:var(--ink-3); margin-bottom:8px;">${esc(l.category_group)} &middot; ${esc(l.freshness_reason)}</div>
-        <div style="font-size:0.83rem; color:var(--ink-2); display:flex; flex-wrap:wrap; gap:12px;">
-          ${l.phone ? `<span>${esc(l.phone)}</span>` : ""}
-          ${l.emails ? `<span>${esc(l.emails)}</span>` : ""}
-          ${l.maps_link ? `<a style="color:var(--blue); text-decoration:none; font-weight:580;" href="${esc(l.maps_link)}" target="_blank">Open in Maps</a>` : ""}
-        </div>
-      `;
-    };
-    pin.onmouseenter = show;
-    pin.onclick = show;
-    stage.appendChild(pin);
-  });
-}
-
-/* Showcase Slides */
+/* Showcase */
 let scList = [], scIdx = 0, scPaused = false, scTimer = null;
 function openShowcase() {
-  scList = getFiltered().length ? getFiltered() : LEADS;
-  if (!scList.length) { showToast("No leads available"); return; }
+  scList = getFiltered();
+  if (!scList.length) { showToast("No leads to present"); return; }
   scIdx = 0; scPaused = false;
   document.getElementById("scPauseBtn").textContent = "Pause";
-  document.getElementById("showcaseBackdrop").classList.add("open");
+  document.getElementById("showcaseSheet").classList.add("open");
   renderSc();
 }
-function closeShowcase() { clearInterval(scTimer); document.getElementById("showcaseBackdrop").classList.remove("open"); }
+function closeShowcase() { clearInterval(scTimer); document.getElementById("showcaseSheet").classList.remove("open"); }
 function toggleScPause() { scPaused = !scPaused; document.getElementById("scPauseBtn").textContent = scPaused ? "Resume" : "Pause"; }
 function stepSc(d) { scIdx = (scIdx + d + scList.length) % scList.length; renderSc(); }
 function renderSc() {
   clearInterval(scTimer);
   const l = scList[scIdx];
-  const bar = document.getElementById("scBar");
+  const bar = document.getElementById("scProgress");
   bar.style.width = "0%";
   document.getElementById("scBody").innerHTML = `
-    <div style="animation:fadeSlide 0.35s var(--ease)">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-neutral'}">${esc(l.freshness_status)} &middot; ${l.freshness_score}%</span>
-        <span style="font-size:0.8rem; color:var(--ink-3); font-variant-numeric:tabular-nums;">${scIdx + 1} of ${scList.length}</span>
+    <div style="animation:fadeSlide 0.35s var(--spring)">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <div style="display:flex; gap:6px;">
+          <span class="tag tag-blue">Opportunity ${l.opportunity_score || 50}%</span>
+          <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
+        </div>
+        <span style="font-size:0.8rem; color:var(--ink-3)">${scIdx + 1} of ${scList.length}</span>
       </div>
-      <h2 style="font-size:1.55rem; font-weight:700; letter-spacing:-0.025em; margin-bottom:4px;">${esc(l.business_name)}</h2>
-      <div style="font-size:0.88rem; color:var(--ink-3); margin-bottom:18px;">${esc(l.category_group)} &middot; ${esc(l.category)} &middot; ${l.rating || "—"} (${l.review_count || 0} reviews)</div>
-      <div class="ios-group">
-        <div class="ios-row"><span style="color:var(--ink-3);">Freshness</span><span style="font-weight:560; text-align:right;">${esc(l.freshness_reason)}</span></div>
-        <div class="ios-row"><span style="color:var(--ink-3);">Email</span><span style="font-weight:560;">${esc(l.emails || "Not listed")}</span></div>
-        <div class="ios-row"><span style="color:var(--ink-3);">Phone</span><span style="font-weight:560;">${esc(l.phone || "Not listed")}</span></div>
-        <div class="ios-row"><span style="color:var(--ink-3);">Website</span><span style="font-weight:560; color:${l.website ? 'var(--blue)' : 'var(--orange)'}">${esc(l.website || "No website")}</span></div>
+      <div style="font-size:1.5rem; font-weight:700; letter-spacing:-0.03em; margin-bottom:4px;">${esc(l.business_name)}</div>
+      <div style="font-size:0.87rem; color:var(--ink-2); margin-bottom:16px;">${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0} reviews)</div>
+      <div class="pitch-box" style="margin-bottom:14px;"><span class="pitch-lbl">Recommended Pitch</span>${esc(l.pitch_angle || '')}</div>
+      <div class="settings-list" style="margin-bottom:0;">
+        <div class="setting-row"><span style="color:var(--ink-3)">Website Status</span><span style="text-align:right">${esc(l.website_audit_status || 'Not Audited')}</span></div>
+        <div class="setting-row"><span style="color:var(--ink-3)">Email</span><span style="text-align:right">${esc(l.emails || 'None')}</span></div>
+        <div class="setting-row"><span style="color:var(--ink-3)">Phone</span><span style="text-align:right">${esc(l.phone || 'None')}</span></div>
+        <div class="setting-row"><span style="color:var(--ink-3)">CRM Stage</span><span style="text-align:right">${esc(l.crm_status || 'New')}</span></div>
       </div>
     </div>
   `;
   let pct = 0;
   scTimer = setInterval(() => {
     if (scPaused) return;
-    pct += 2.5;
-    bar.style.width = pct + "%";
+    pct += 2.2; bar.style.width = pct + "%";
     if (pct >= 100) stepSc(1);
-  }, 115);
+  }, 110);
 }
 
-/* Init */
-if (localStorage.getItem("lp_theme") === "dark") toggleTheme();
-initSegmented("mainNavSeg", btn => switchView(btn.dataset.view));
-initSegmented("filterSeg", btn => { activeFilter = btn.dataset.filter; renderDirectory(); });
-window.addEventListener("resize", () => {
-  positionSegThumb(document.getElementById("mainNavSeg"));
-  positionSegThumb(document.getElementById("filterSeg"));
+/* Init Segmented Controls */
+setupSegmented("mainViewSeg", val => {
+  currentView = val;
+  document.getElementById("overviewSection").style.display = val === "overview" ? "" : "none";
+  document.getElementById("mapSection").style.display = val === "map" ? "" : "none";
+  document.getElementById("directorySection").style.display = val === "map" ? "none" : "";
+  if (val === "map") setTimeout(renderMap, 60);
 });
+setupSegmented("monthsSeg", val => { lookbackMonths = Number(val); updateExportLinks(); loadLeads(); });
+setupSegmented("filterSeg", val => { activeFilter = val; renderDirectory(); });
+setupSegmented("layoutSeg", val => { layoutMode = val; renderDirectory(); });
+repositionOutLang = setupSegmented("outLangSeg", val => { outLang = val; refreshOutreachDraft(); });
+repositionOutChan = setupSegmented("outChanSeg", val => { outChan = val; refreshOutreachDraft(); });
 
-document.getElementById("monthsSelect").onchange = e => {
-  lookbackMonths = Number(e.target.value);
-  updateExportLinks();
-  loadLeads();
-};
-document.getElementById("catFilter").onchange = e => { activeCat = e.target.value; renderDirectory(); };
+document.getElementById("catSelect").onchange = e => { activeCat = e.target.value; renderAnalytics(); renderDirectory(); };
+document.getElementById("crmFilter").onchange = e => { activeCrm = e.target.value; renderDirectory(); };
 document.getElementById("searchInput").oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); renderDirectory(); };
-document.getElementById("optTerms").onchange = renderScanOptions;
-document.getElementById("customQueries").oninput = renderScanOptions;
+document.getElementById("customQueries").oninput = renderScanSelectors;
 
 updateExportLinks();
-initCatalog();
+loadCatalog();
 loadLeads();
 connectSSE();
 </script>

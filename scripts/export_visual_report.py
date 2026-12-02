@@ -49,6 +49,13 @@ def generate_visual_report(
                 "freshness_status": r.get("freshness_status", "Unverified"),
                 "freshness_score": r.get("freshness_score", 0),
                 "freshness_reason": r.get("freshness_reason", ""),
+                "website_type": r.get("website_type", "None"),
+                "website_audit_status": r.get("website_audit_status", "Not Audited"),
+                "website_issues": r.get("website_issues", []),
+                "website_tech": r.get("website_tech", ""),
+                "opportunity_score": r.get("opportunity_score", 50),
+                "pitch_angle": r.get("pitch_angle", ""),
+                "crm_status": r.get("crm_status", "New"),
                 "lat": r.get("latitude"),
                 "lng": r.get("longitude"),
             }
@@ -609,7 +616,7 @@ function getFiltered() {{
   return LEADS.filter(l => {{
     if (activeFilter === "new6m" && !l.is_new) return false;
     if (activeFilter === "email" && l.emails.length === 0) return false;
-    if (activeFilter === "hot" && !(l.emails.length === 0 && l.phone && !l.website)) return false;
+    if (activeFilter === "hot" && !(l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade")) return false;
     if (activeCat && l.group !== activeCat) return false;
     if (searchTerm) {{
       const hay = (l.name + " " + l.category + " " + l.group + " " + l.phone + " " + l.emails.join(" ") + " " + l.address).toLowerCase();
@@ -641,18 +648,23 @@ function renderCards() {{
         </div>
         <div class="tags-row">
           <span class="tag ${{l.is_new ? 'tag-green' : 'tag-neutral'}}">${{esc(l.freshness_status)}}</span>
+          <span class="tag tag-blue">Opp ${{l.opportunity_score || 50}}%</span>
+          ${{l.website_type === 'None' ? '<span class="tag tag-orange">No Website</span>' : ''}}
+          ${{l.website_type === 'Social / Directory' ? `<span class="tag tag-orange">${{esc(l.website_tech || 'Social Only')}}</span>` : ''}}
+          ${{l.website_audit_status === 'Broken / Unreachable' ? '<span class="tag tag-orange">Broken Site</span>' : ''}}
+          ${{l.website_audit_status === 'Needs Upgrade' ? '<span class="tag tag-orange">Needs Upgrade</span>' : ''}}
           ${{l.emails.length ? '<span class="tag tag-blue">Email</span>' : ''}}
-          ${{isHot ? '<span class="tag tag-orange">No Website</span>' : ''}}
         </div>
         <div class="fresh-row">
           <span>Freshness ${{l.freshness_score}}%</span>
           <div class="fresh-track"><div class="fresh-fill" style="width:${{l.freshness_score}}%; background:${{barCol}}"></div></div>
         </div>
         <div class="details-list">
-          <div style="font-size:0.78rem; color:var(--ink-3)">${{esc(l.freshness_reason)}}</div>
+          ${{l.pitch_angle ? `<div style="font-size:0.8rem; color:var(--ink); font-weight:520">${{esc(l.pitch_angle)}}</div>` : ""}}
+          <div style="font-size:0.77rem; color:var(--ink-3)">${{esc(l.freshness_reason)}}</div>
           ${{l.emails.length ? `<div><strong>${{esc(l.emails.join(", "))}}</strong></div>` : ""}}
           ${{l.phone ? `<div>${{esc(l.phone)}}</div>` : ""}}
-          ${{l.website ? `<div><a href="${{esc(l.website)}}" target="_blank" rel="noopener">${{esc(l.website.replace(/^https?:\\/\\/(www\\.)?/, "").replace(/\\/$/, ""))}}</a></div>` : '<div style="color:var(--orange); font-weight:520">No website listed</div>'}}
+          ${{l.website ? `<div><a href="${{esc(l.website)}}" target="_blank" rel="noopener">${{esc(l.website.replace(/^https?:\\/\\/(www\\.)?/, "").replace(/\\/$/, ""))}}</a>${{l.website_tech ? ` <span style="color:var(--ink-3); font-size:0.74rem">(${{esc(l.website_tech)}})</span>` : ""}}</div>` : '<div style="color:var(--orange); font-weight:520">No website listed</div>'}}
         </div>
         <div class="card-foot">
           ${{l.emails.length ? `<button class="mini-pill" onclick="copyText('${{esc(l.emails[0])}}', 'email')">Copy Email</button>` : ""}}
