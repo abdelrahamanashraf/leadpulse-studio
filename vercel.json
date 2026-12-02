@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "buildCommand": "mkdir -p public/data && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/index.html -o public/index.html && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/leads.json -o public/data/leads.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/categories.json -o public/data/categories.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/docs/index.html -o public/visual-report.html",
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api/audit", "destination": "/api/audit.py" },
