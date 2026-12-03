@@ -449,7 +449,7 @@ def compute_keys(rec: dict[str, Any]) -> list[str]:
         keys.append(f"pid:{rec['place_id'].lower()}")
     if rec.get("cid"):
         keys.append(f"cid:{rec['cid'].lower()}")
-    if rec.get("maps_link"):
+    if rec.get("maps_link") and "/maps/place/" in rec["maps_link"].lower():
         link_clean = rec["maps_link"].split("?")[0].rstrip("/").lower()
         keys.append(f"link:{link_clean}")
     if rec.get("phone_norm") and len(rec["phone_norm"]) >= 7:
@@ -553,17 +553,19 @@ def merge_leads(
         rec["category_group"] = rec.get("category_group") or classify_category_group(
             rec.get("category", ""), rec.get("query", "")
         )
-        is_new, fs, fsc, fr = evaluate_freshness(
-            review_count=rec.get("review_count", 0),
-            earliest_date_str=rec.get("earliest_review_date", ""),
-            fetched_count=int(rec.get("fetched_reviews_count", 0) or 0),
-            mentions_new=bool(rec.get("mentions_new", False)),
-            lookback_months=lookback_months,
-        )
-        rec["is_new_6m"] = is_new
-        rec["freshness_status"] = fs
-        rec["freshness_score"] = fsc
-        rec["freshness_reason"] = fr
+        if rec.get("source") != "OpenStreetMap":
+            is_new, fs, fsc, fr = evaluate_freshness(
+                review_count=rec.get("review_count", 0),
+                earliest_date_str=rec.get("earliest_review_date", ""),
+                fetched_count=int(rec.get("fetched_reviews_count", 0) or 0),
+                mentions_new=bool(rec.get("mentions_new", False)),
+                lookback_months=lookback_months,
+            )
+            rec["is_new_6m"] = is_new
+            rec["freshness_status"] = fs
+            rec["freshness_score"] = fsc
+            rec["freshness_reason"] = fr
+        rec.setdefault("source", "Google Maps")
         rec.setdefault("crm_status", "New")
         rec.setdefault("notes", "")
         rec.setdefault("follow_up_date", "")

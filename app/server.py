@@ -36,21 +36,22 @@ LOGS_DIR = BASE_DIR / "logs"
 sys.path.insert(0, str(SCRIPTS_DIR))
 import audit_websites  # noqa: E402
 import export_visual_report  # noqa: E402
+import osm_scraper  # noqa: E402
 import process_leads  # noqa: E402
 
 CATEGORY_CATALOG: list[dict[str, Any]] = [
-    {"id": "healthcare", "name": "Healthcare & Clinics", "terms": ["dental clinic", "dermatology clinic", "medical clinic", "physiotherapy clinic"], "terms_ar": ["عيادة اسنان", "عيادة جلدية", "مركز طبي", "علاج طبيعي"]},
-    {"id": "real_estate", "name": "Real Estate", "terms": ["real estate agency", "real estate broker", "property management"], "terms_ar": ["شركة عقارات", "وسيط عقاري", "تسويق عقاري"]},
-    {"id": "food", "name": "Food & Beverage", "terms": ["restaurant", "specialty coffee shop", "bakery"], "terms_ar": ["مطعم", "كافيه", "مخبز وحلواني"]},
-    {"id": "fitness", "name": "Fitness & Wellness", "terms": ["gym fitness center", "pilates studio", "wellness center"], "terms_ar": ["جيم", "نادي رياضي", "مركز لياقة"]},
-    {"id": "beauty", "name": "Beauty & Salons", "terms": ["beauty salon", "barber shop", "spa"], "terms_ar": ["بيوتي سنتر", "صالون تجميل", "حلاق رجالي"]},
-    {"id": "auto", "name": "Auto & Transport", "terms": ["car service center", "car detailing", "auto repair"], "terms_ar": ["مركز صيانة سيارات", "عناية بالسيارات", "ميكانيكي سيارات"]},
-    {"id": "retail", "name": "Retail & Boutiques", "terms": ["clothing boutique", "furniture store", "home decor shop"], "terms_ar": ["متجر ملابس", "معرض اثاث", "ديكور منزلي"]},
-    {"id": "education", "name": "Education & Training", "terms": ["training center", "nursery", "language academy"], "terms_ar": ["مركز تدريب", "حضانة", "اكاديمية لغات"]},
-    {"id": "tech", "name": "Tech & Agencies", "terms": ["marketing agency", "software company", "creative studio"], "terms_ar": ["شركة تسويق", "شركة برمجة", "وكالة دعاية واعلان"]},
-    {"id": "hospitality", "name": "Hospitality & Hotels", "terms": ["boutique hotel", "travel agency", "serviced apartments"], "terms_ar": ["فندق", "شركة سياحة", "شقق فندقية"]},
-    {"id": "professional", "name": "Professional Services", "terms": ["law firm", "accounting firm", "business consultancy"], "terms_ar": ["مكتب محاماة", "مكتب محاسبة", "استشارات اعمال"]},
-    {"id": "home", "name": "Home & Construction", "terms": ["interior design studio", "contracting company", "cleaning service"], "terms_ar": ["شركة تشطيبات وديكور", "شركة مقاولات", "شركة نظافة"]},
+    {"id": "healthcare", "name": "Healthcare & Clinics", "terms": ["dental clinic", "dental implants", "orthodontist", "dermatology clinic", "laser clinic", "medical laboratory", "physiotherapy clinic", "eye clinic"], "terms_ar": ["عيادة اسنان", "مركز زراعة اسنان", "عيادة جلدية وليزر", "معمل تحاليل", "مركز طبي", "علاج طبيعي"]},
+    {"id": "real_estate", "name": "Real Estate", "terms": ["real estate agency", "real estate developer", "real estate broker", "commercial real estate", "property management", "real estate consultancy"], "terms_ar": ["شركة عقارات", "تطوير عقاري", "وسيط عقاري", "تسويق عقاري", "ادارة املاك"]},
+    {"id": "food", "name": "Food & Beverage", "terms": ["restaurant", "specialty coffee shop", "bakery", "patisserie", "catering service", "burger restaurant", "sushi restaurant"], "terms_ar": ["مطعم", "كافيه", "مخبز وحلواني", "كافيه مختص", "شركة كيترينج"]},
+    {"id": "fitness", "name": "Fitness & Wellness", "terms": ["gym fitness center", "pilates studio", "crossfit gym", "yoga studio", "wellness center", "nutrition clinic"], "terms_ar": ["جيم", "نادي رياضي", "استوديو بيلاتس", "مركز لياقة", "عيادة تغذية"]},
+    {"id": "beauty", "name": "Beauty & Salons", "terms": ["beauty salon", "barber shop", "spa", "nail salon", "aesthetic clinic", "hair salon"], "terms_ar": ["بيوتي سنتر", "صالون تجميل", "حلاق رجالي", "سبا", "مركز عناية بالبشرة"]},
+    {"id": "auto", "name": "Auto & Transport", "terms": ["car service center", "car detailing", "auto repair", "car dealership", "car rental", "tire shop"], "terms_ar": ["مركز صيانة سيارات", "عناية بالسيارات", "معرض سيارات", "ايجار سيارات", "ميكانيكي سيارات"]},
+    {"id": "retail", "name": "Retail & Boutiques", "terms": ["clothing boutique", "furniture store", "home decor shop", "jewelry store", "electronics store", "optician"], "terms_ar": ["متجر ملابس", "معرض اثاث", "ديكور منزلي", "محل مجوهرات", "محل نظارات"]},
+    {"id": "education", "name": "Education & Training", "terms": ["training center", "nursery", "language academy", "international school", "coding bootcamp", "tutoring center"], "terms_ar": ["مركز تدريب", "حضانة", "اكاديمية لغات", "مدرسة دولية", "كورسات"]},
+    {"id": "tech", "name": "Tech & Agencies", "terms": ["marketing agency", "software company", "creative studio", "advertising agency", "production house", "printing press"], "terms_ar": ["شركة تسويق", "شركة برمجة", "وكالة دعاية واعلان", "استوديو تصوير", "مطبعة"]},
+    {"id": "hospitality", "name": "Hospitality & Hotels", "terms": ["boutique hotel", "travel agency", "serviced apartments", "tourism company", "resort"], "terms_ar": ["فندق", "شركة سياحة", "شقق فندقية", "منتجع"]},
+    {"id": "professional", "name": "Professional Services", "terms": ["law firm", "accounting firm", "business consultancy", "audit firm", "insurance broker", "translation office"], "terms_ar": ["مكتب محاماة", "مكتب محاسبة", "استشارات اعمال", "مكتب ترجمة معتمد"]},
+    {"id": "home", "name": "Home & Construction", "terms": ["interior design studio", "contracting company", "cleaning service", "architecture firm", "kitchen design", "solar energy company"], "terms_ar": ["شركة تشطيبات وديكور", "شركة مقاولات", "شركة نظافة", "مكتب هندسي", "تصميم مطابخ"]},
 ]
 
 DEFAULT_LOCATIONS = [
@@ -62,6 +63,12 @@ DEFAULT_LOCATIONS = [
     "Sheikh Zayed Giza",
     "6th of October Giza",
     "Dokki Giza",
+    "Alexandria Egypt",
+    "Riyadh Saudi Arabia",
+    "Jeddah Saudi Arabia",
+    "Dubai UAE",
+    "Abu Dhabi UAE",
+    "Doha Qatar",
 ]
 
 ARABIC_LOCATION_MAP = {
@@ -75,6 +82,11 @@ ARABIC_LOCATION_MAP = {
     "dokki giza": "الدقي الجيزة",
     "mohandessin giza": "المهندسين الجيزة",
     "alexandria egypt": "الاسكندرية مصر",
+    "riyadh saudi arabia": "الرياض السعودية",
+    "jeddah saudi arabia": "جدة السعودية",
+    "dubai uae": "دبي الامارات",
+    "abu dhabi uae": "ابوظبي الامارات",
+    "doha qatar": "الدوحة قطر",
 }
 
 VALID_CRM_STATUSES = {"New", "Contacted", "Replied", "Meeting", "Won", "Skipped"}
@@ -491,17 +503,19 @@ def build_leads_response(
     evaluated = []
     for rec in leads:
         r = dict(rec)
-        is_new, fs, fsc, fr = process_leads.evaluate_freshness(
-            review_count=r.get("review_count", 0),
-            earliest_date_str=r.get("earliest_review_date", ""),
-            fetched_count=int(r.get("fetched_reviews_count", 0) or 0),
-            mentions_new=bool(r.get("mentions_new", False)),
-            lookback_months=months,
-        )
-        r["is_new_6m"] = is_new
-        r["freshness_status"] = fs
-        r["freshness_score"] = fsc
-        r["freshness_reason"] = fr
+        if r.get("source") != "OpenStreetMap":
+            is_new, fs, fsc, fr = process_leads.evaluate_freshness(
+                review_count=r.get("review_count", 0),
+                earliest_date_str=r.get("earliest_review_date", ""),
+                fetched_count=int(r.get("fetched_reviews_count", 0) or 0),
+                mentions_new=bool(r.get("mentions_new", False)),
+                lookback_months=months,
+            )
+            r["is_new_6m"] = is_new
+            r["freshness_status"] = fs
+            r["freshness_score"] = fsc
+            r["freshness_reason"] = fr
+        r.setdefault("source", "Google Maps")
         r["category_group"] = r.get("category_group") or process_leads.classify_category_group(
             r.get("category", ""), r.get("query", "")
         )
@@ -741,6 +755,36 @@ class AppHandler(BaseHTTPRequestHandler):
             months = max(1, min(24, int(body.get("months", 6))))
             ok, message = SCANNER.start_audit(months=months)
             self.send_json({"ok": ok, "message": message, "status": SCANNER.status}, status=200 if ok else 409)
+            return
+
+        if parsed.path == "/api/osm/scan":
+            months = max(1, min(24, int(body.get("months", 6))))
+            cats = body.get("categories") or []
+            radius_km = max(1.0, min(25.0, float(body.get("radius_km", 6.0))))
+            lat = body.get("geo_lat")
+            lng = body.get("geo_lng")
+            city = str(body.get("city") or "").strip()
+            if (lat is None or lng is None) and city:
+                coords = osm_scraper.CITY_COORDS.get(city.lower())
+                if coords:
+                    lat, lng = coords
+            if lat is None or lng is None:
+                lat, lng, city = 30.0150, 31.4300, city or "New Cairo"
+            try:
+                with MASTER_LOCK:
+                    stats = osm_scraper.run_osm_sweep(
+                        lat=float(lat),
+                        lng=float(lng),
+                        radius_km=radius_km,
+                        categories=cats,
+                        label=city or f"{float(lat):.3f},{float(lng):.3f}",
+                        lookback_months=months,
+                        limit=int(body.get("limit", 350)),
+                        run_audit=bool(body.get("auto_audit", True)),
+                    )
+                self.send_json({"ok": True, "message": f"OSM sweep added {stats.get('added', 0)} new businesses!", "stats": stats})
+            except Exception as exc:
+                self.send_json({"ok": False, "message": str(exc)}, status=500)
             return
 
         if parsed.path == "/api/leads/crm":

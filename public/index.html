@@ -709,10 +709,16 @@
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
       <div class="segmented" id="scanModeSeg">
         <div class="seg-thumb"></div>
-        <button class="seg-btn active" data-val="city">By City / District</button>
-        <button class="seg-btn" data-val="nearby">Nearby Pin &amp; Geo-Grid</button>
+        <button class="seg-btn active" data-val="city">By City</button>
+        <button class="seg-btn" data-val="nearby">Nearby Geo-Grid</button>
+        <button class="seg-btn" data-val="osm">OSM Bulk (Free)</button>
       </div>
       <span id="ipBudgetPill" class="tag tag-gray">Daily IP: 0 / 200 safe</span>
+    </div>
+
+    <div id="osmInfoBox" class="pitch-box" style="display:none; margin-bottom:14px;">
+      <span class="pitch-lbl">Unlimited OpenStreetMap Bulk Sweep (Zero CAPTCHAs)</span>
+      Pulls up to 350 mapped businesses with phone, email, or website around your pinned location or selected city in ~10 seconds.
     </div>
 
     <div id="nearbyScanBox" class="settings-list" style="display:none; margin-bottom:16px;">
@@ -1227,11 +1233,15 @@ function renderScanSelectors() {
   const arMult = document.getElementById("optArabic").checked ? 2 : 1;
   const custom = document.getElementById("customQueries").value.split("\n").filter(x => x.trim()).length;
   const locMult = scanMode === "nearby" ? 1 : selectedLocs.size;
-  const total = selectedCats.size * locMult * terms * arMult + custom;
-  const suffix = scanMode === "nearby"
-    ? (document.getElementById("optGridSweep").checked ? " (Geo-Grid)" : " (Nearby)")
-    : (arMult === 2 ? " (EN + AR)" : "");
-  document.getElementById("queuedLabel").textContent = `${total} ${total === 1 ? 'query' : 'queries'} queued${suffix}`;
+  const total = scanMode === "osm" ? 1 : (selectedCats.size * locMult * terms * arMult + custom);
+  const suffix = scanMode === "osm"
+    ? ` (OSM Bulk · ${nearbyRadiusKm} km)`
+    : (scanMode === "nearby"
+      ? (document.getElementById("optGridSweep").checked ? " (Geo-Grid)" : " (Nearby)")
+      : (arMult === 2 ? " (EN + AR)" : ""));
+  document.getElementById("queuedLabel").textContent = scanMode === "osm"
+    ? `Unlimited OSM sweep (${selectedCats.size || 12} categories, ${nearbyRadiusKm} km)`
+    : `${total} ${total === 1 ? 'query' : 'queries'} queued${suffix}`;
 }
 function toggleCat(id) { selectedCats.has(id) ? selectedCats.delete(id) : selectedCats.add(id); renderScanSelectors(); }
 function selectAllCats(all) { selectedCats = all ? new Set(CATALOG.map(c => c.id)) : new Set(); renderScanSelectors(); }
@@ -1249,6 +1259,27 @@ function addLocation() {
 async function startScan() {
   if (engineMode === "vercel" && !remoteEngineUrl) {
     showToast("Connect a local engine URL or run ./scripts/start_app.sh locally");
+    return;
+  }
+  if (scanMode === "osm") {
+    const firstLoc = Array.from(selectedLocs)[0] || "New Cairo";
+    showToast("Running unlimited OpenStreetMap sweep…");
+    closeScanSheet();
+    const res = await fetch(`${apiBase()}/api/osm/scan`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        categories: Array.from(selectedCats),
+        city: nearbyPin ? "" : firstLoc,
+        geo_lat: nearbyPin ? nearbyPin.lat : null,
+        geo_lng: nearbyPin ? nearbyPin.lng : null,
+        radius_km: nearbyRadiusKm,
+        months: lookbackMonths,
+        auto_audit: document.getElementById("optAutoAudit").checked,
+      }),
+    });
+    const data = await res.json();
+    showToast(data.message || "OSM sweep complete");
+    loadLeads();
     return;
   }
   if (scanMode === "nearby" && !nearbyPin) {
@@ -1796,6 +1827,7 @@ function renderDirectory() {
 
           <div class="pill-row">
             <span class="tag tag-blue">Opp ${l.opportunity_score || 50}%</span>
+            ${l.source === "OpenStreetMap" ? '<span class="tag tag-gray">OSM</span>' : ""}
             ${typeof l.distance_km === "number" ? `<span class="tag tag-indigo">${l.distance_km} km away</span>` : ""}
             <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
             ${renderAuditBadge(l)}
@@ -1920,7 +1952,8 @@ repositionOutLang = setupSegmented("outLangSeg", val => { outLang = val; refresh
 repositionOutChan = setupSegmented("outChanSeg", val => { outChan = val; refreshOutreachDraft(); });
 repositionScanMode = setupSegmented("scanModeSeg", val => {
   scanMode = val;
-  document.getElementById("nearbyScanBox").style.display = val === "nearby" ? "" : "none";
+  document.getElementById("osmInfoBox").style.display = val === "osm" ? "" : "none";
+  document.getElementById("nearbyScanBox").style.display = (val === "nearby" || val === "osm") ? "" : "none";
   document.getElementById("cityLocationsBox").style.display = val === "nearby" ? "none" : "";
   renderScanSelectors();
 });
