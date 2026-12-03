@@ -4,7 +4,8 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api/audit", "destination": "/api/audit.py" },
-    { "source": "/api/export/:path*", "destination": "/api/export.py" }
+    { "source": "/api/export/:path*", "destination": "/api/export.py" },
+    { "source": "/preview/:slug", "destination": "/api/preview.py" }
   ],
   "functions": {
     "api/*.py": {

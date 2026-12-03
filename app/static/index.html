@@ -518,6 +518,13 @@
         <button class="seg-btn" data-val="12">12M</button>
       </div>
 
+      <button class="ios-btn" onclick="openPowerQueue()" title="Rapid-fire outreach &amp; follow-up queue">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+        </svg>
+        Power Queue <span id="pqBadge" class="tag tag-blue" style="padding:1px 7px; font-size:0.7rem;">0</span>
+      </button>
+
       <button class="ios-btn" onclick="runAudit()" title="Check SSL, speed, mobile &amp; broken websites">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
@@ -641,6 +648,7 @@
         <button class="seg-btn active" data-val="all">All</button>
         <button class="seg-btn" data-val="new">New &le; <span class="m-lbl">6</span>m</button>
         <button class="seg-btn" data-val="hot">Hot Pitch</button>
+        <button class="seg-btn" data-val="due">Due Today</button>
         <button class="seg-btn" data-val="email">Has Email</button>
       </div>
 
@@ -890,6 +898,15 @@
           <option value="Skipped">Skipped</option>
         </select>
       </div>
+      <div class="setting-row" style="flex-wrap:wrap; gap:8px;">
+        <span>Follow-Up Reminder</span>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <button type="button" class="act-pill" onclick="setFollowUpDays('outFollowUp', 2)">+2d</button>
+          <button type="button" class="act-pill" onclick="setFollowUpDays('outFollowUp', 4)">+4d</button>
+          <button type="button" class="act-pill" onclick="setFollowUpDays('outFollowUp', 7)">+7d</button>
+          <input type="date" class="ios-input" id="outFollowUp" style="padding:5px 10px; font-size:0.78rem;" />
+        </div>
+      </div>
       <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
         <span>Notes &amp; Follow-Up</span>
         <textarea class="ios-textarea" id="outNotes" rows="2" placeholder="Add call notes, decision maker name, or follow-up reminder…"></textarea>
@@ -900,10 +917,42 @@
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="ios-btn ios-btn-green" id="btnSendWa" onclick="sendWhatsApp()">Open WhatsApp</button>
         <button class="ios-btn ios-btn-blue" id="btnSendEmail" onclick="sendEmail()">Open Email App</button>
+        <a class="ios-btn" id="btnOutPreview" href="#" target="_blank" rel="noopener">Preview Site ↗</a>
         <button class="ios-btn" onclick="copyOutreach()">Copy Text</button>
       </div>
       <button class="ios-btn" onclick="saveOutreachCrm()">Save CRM</button>
     </div>
+  </div>
+</div>
+
+<!-- iOS Power Outreach Queue Sheet -->
+<div class="sheet-backdrop" id="powerQueueSheet" onclick="if(event.target===this) closePowerQueue()">
+  <div class="sheet" style="width:min(740px, 100%);">
+    <div class="sheet-head" style="margin-bottom:12px;">
+      <div>
+        <div class="sheet-title">Power Outreach Queue</div>
+        <div id="pqMeta" style="font-size:0.8rem; color:var(--ink-3); margin-top:2px;">Send 30 personalized pitches in 10 minutes · Shortcuts: W (WhatsApp), E (Email), S (Skip)</div>
+      </div>
+      <button class="ios-btn ios-btn-icon" onclick="closePowerQueue()" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div class="segmented" id="pqModeSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="hot">Hot Uncontacted</button>
+        <button class="seg-btn" data-val="due">Due Today</button>
+        <button class="seg-btn" data-val="all_new">All Uncontacted</button>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="pqSessionTag" class="tag tag-green">Sent this session: 0</span>
+        <span id="pqCounter" style="font-size:0.8rem; color:var(--ink-3); font-weight:600;">0 / 0</span>
+      </div>
+    </div>
+
+    <div class="scan-track" style="margin-top:0; margin-bottom:16px;"><div class="scan-fill" id="pqProgress" style="width:0%"></div></div>
+    <div id="pqBody"></div>
   </div>
 </div>
 
@@ -1403,6 +1452,7 @@ async function loadLeads() {
     }
   }
   setScanState(data.scan_status);
+  updatePqBadge();
   renderKPIs(data);
   renderAnalytics(data);
   renderMap();
@@ -1630,7 +1680,51 @@ async function quickUpdateCrm(placeId, businessName, status) {
   renderDirectory();
 }
 
-/* Bilingual Smart Outreach Composer */
+function leadPreviewSlug(lead) {
+  if (lead.preview_slug) return lead.preview_slug;
+  const base = (lead.business_name || "business").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const pid = (lead.place_id || "").slice(-6).toLowerCase().replace(/[^a-z0-9]/g, "");
+  return (base ? base.slice(0, 48) : "business") + (pid ? "-" + pid : "");
+}
+
+function leadPreviewUrl(lead, lang, forExternal) {
+  const slug = leadPreviewSlug(lead);
+  const q = lang === "ar" ? "?lang=ar" : "";
+  if (forExternal) {
+    return `https://leadpulse-studio.vercel.app/preview/${slug}${q}`;
+  }
+  return `/preview/${slug}${q}`;
+}
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function addDaysIso(days) {
+  const d = new Date();
+  d.setDate(d.getDate() + Number(days));
+  return d.toISOString().slice(0, 10);
+}
+
+function setFollowUpDays(inputId, days) {
+  const el = document.getElementById(inputId);
+  if (el) el.value = addDaysIso(days);
+}
+
+function isDueToday(l) {
+  const fu = (l.follow_up_date || "").trim();
+  const st = l.crm_status || "New";
+  return Boolean(fu && fu <= todayIso() && st !== "Won" && st !== "Skipped");
+}
+
+function updatePqBadge() {
+  const dueCnt = LEADS.filter(isDueToday).length;
+  const hotNew = LEADS.filter(l => (l.crm_status || "New") === "New" && (l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable")).length;
+  const badge = document.getElementById("pqBadge");
+  if (badge) badge.textContent = dueCnt > 0 ? `${dueCnt} due` : String(hotNew);
+}
+
+/* Bilingual Smart Outreach Composer (with auto-embedded Live Preview Website URL) */
 function buildTemplate(lead, lang, chan) {
   const name = lead.business_name || "there";
   const cat = (lead.category || lead.category_group || "business").toLowerCase();
@@ -1639,23 +1733,25 @@ function buildTemplate(lead, lang, chan) {
   const audit = lead.website_audit_status;
   const tech = lead.website_tech || "social page";
   const issues = (lead.website_issues || []).slice(0, 2).join(" & ");
+  const previewLink = leadPreviewUrl(lead, lang, true);
+  const needsDemo = wtype === "None" || wtype === "Social / Directory" || audit === "Broken / Unreachable";
 
   if (lang === "ar") {
     let hook = `شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + ")" : ""}.`;
     let offer = "";
     if (wtype === "None") {
-      offer = `لاحظنا إنه لسه مفيش موقع إلكتروني خاص بيكم على جوجل — وده بيضيع عملاء كتير بيدوروا عليكم يومياً.\nنقدر نصمم لكم موقع احترافي سريع مع حجز أونلاين وربط مباشر بالواتساب في أقل من أسبوعين.`;
+      offer = `لاحظنا إنه لسه مفيش موقع إلكتروني خاص بيكم على جوجل — فعملنا لكم نموذج موقع تفاعلي مبدئي ومجاني عشان تشوفوا شكله على الموبايل:\n${previewLink}`;
     } else if (wtype === "Social / Directory") {
-      offer = `لاحظنا إن الرابط الموجود حالياً هو (${tech}) بس ومفيش موقع خاص باسم البراند.\nنقدر نعملكم موقع احترافي خاص بيكم يزود ثقة العملاء ويظهر في نتائج بحث جوجل بسهولة.`;
+      offer = `لاحظنا إن الرابط الموجود حالياً هو (${tech}) بس ومفيش موقع خاص باسم البراند — فعملنا لكم نموذج موقع احترافي مبدئي لـ ${name}:\n${previewLink}`;
     } else if (audit === "Broken / Unreachable") {
-      offer = `لاحظنا إن الموقع المسجل على خرائط جوجل حالياً مش بيفتح مع العملاء.\nنقدر نساعدكم نصلحه أو نعملكم نسخة جديدة سريعة ومناسبة للموبايل تضمن تحويل الزوار لعملاء.`;
+      offer = `لاحظنا إن الموقع المسجل على جوجل حالياً مش بيفتح مع العملاء — جهزنا لكم نموذج مبدئي سريع لشكل الموقع الجديد:\n${previewLink}`;
     } else if (audit === "Needs Upgrade") {
-      offer = `لاحظنا إن الموقع الحالي محتاج تحديث بسيط (${issues}) عشان يكون أسرع وأسهل في الحجز من الموبايل.\nنقدر نعملكم تطوير كامل يضاعف عدد الطلبات اللي بتوصلكم.`;
+      offer = `لاحظنا إن الموقع الحالي محتاج تحديث بسيط (${issues}) عشان يكون أسرع وأسهل في الحجز من الموبايل. نقدر نعملكم تطوير كامل يضاعف عدد الطلبات.`;
     } else {
-      offer = `إحنا شركة برمجيات بنساعد الشركات والمراكز الجديدة تبني أنظمة حجز، مواقع، وتطبيقات تزود المبيعات وتنظم شغل العملاء.`;
+      offer = `إحنا شركة برمجيات بنساعد الشركات والمراكز تبني أنظمة حجز، مواقع، وتطبيقات تزود المبيعات وتنظم شغل العملاء.`;
     }
-    const subj = `فكرة سريعة لتزويد عملاء ${name} من جوجل`;
-    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\nلو تحب ممكن أبعت لحضرتك نموذج مبدئي سريع ومجاني لشكل الموقع المقترح لـ ${name}. إيه أنسب وقت نتكلم فيه 5 دقايق؟`;
+    const subj = `نموذج موقع مبدئي جاهز لـ ${name}`;
+    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\n${needsDemo ? "لو عجبكم الشكل نقدر نطلعه لايف على الدومين الخاص بيكم خلال أيام. إيه رأيكم؟" : "إيه أنسب وقت نتكلم فيه 5 دقايق؟"}`;
     return { subject: subj, body };
   }
 
@@ -1663,18 +1759,18 @@ function buildTemplate(lead, lang, chan) {
   let hook = `I came across ${name} on Google Maps${rating ? ` — love the ${rating} rating!` : "."}`;
   let offer = "";
   if (wtype === "None") {
-    offer = `I noticed you don't have a website linked on your Google profile yet, which means people searching for a ${cat} nearby can't easily explore your services or book directly.\nWe build fast, mobile-first websites with built-in WhatsApp & booking flows for local businesses.`;
+    offer = `I noticed you don't have a website linked on Google yet, so I put together a quick live preview of what a mobile-first booking site for ${name} could look like:\n${previewLink}`;
   } else if (wtype === "Social / Directory") {
-    offer = `I noticed your Google listing currently points to ${tech} instead of an owned website. Having a dedicated site with online booking builds much stronger trust and converts Google Maps searchers directly.`;
+    offer = `I noticed your Google listing currently links to ${tech} instead of an owned website — so I built a quick live preview of a dedicated site for ${name}:\n${previewLink}`;
   } else if (audit === "Broken / Unreachable") {
-    offer = `I tried visiting the website linked on your Google Maps listing, and it appears to be down/unreachable right now. We'd love to help you relaunch a fast, modern site so you don't lose inbound customers.`;
+    offer = `I tried visiting the website on your Google listing and it appears to be down right now — I put together a fast live preview of a fresh redesign for ${name}:\n${previewLink}`;
   } else if (audit === "Needs Upgrade") {
     offer = `I ran a quick check on your website and spotted a couple of quick wins (${issues}) that could boost mobile conversions and bookings.`;
   } else {
     offer = `We help growing ${cat} teams build custom web portals, online booking flows, and lightweight CRM automations.`;
   }
-  const subj = `Quick idea for ${name}'s online bookings`;
-  const body = `Hi ${name} team,\n\n${hook}\n\n${offer}\n\nWould you be open to me sending over a quick 1-minute mockup tailored to ${name}?`;
+  const subj = needsDemo ? `Quick live website preview we built for ${name}` : `Quick idea for ${name}'s online bookings`;
+  const body = `Hi ${name} team,\n\n${hook}\n\n${offer}\n\n${needsDemo ? "Happy to customize this and launch it on your own domain this week—what do you think?" : "Would you be open to a quick 5-minute chat this week?"}`;
   return { subject: subj, body };
 }
 
@@ -1689,7 +1785,9 @@ function openOutreach(lead) {
   document.getElementById("outSub").textContent = `${lead.category_group} · ${lead.phone || "No phone"} · ${lead.emails || "No email"}`;
   document.getElementById("outPitch").textContent = lead.pitch_angle || "General outreach opportunity";
   document.getElementById("outCrmStage").value = lead.crm_status || "New";
+  document.getElementById("outFollowUp").value = lead.follow_up_date || "";
   document.getElementById("outNotes").value = lead.notes || "";
+  document.getElementById("btnOutPreview").href = leadPreviewUrl(lead, outLang, false);
   document.getElementById("btnSendWa").style.display = lead.phone ? "" : "none";
   document.getElementById("btnSendEmail").style.display = (lead.emails_list || []).length ? "" : "none";
 
@@ -1707,31 +1805,36 @@ function refreshOutreachDraft() {
   const msgEl = document.getElementById("outMessage");
   msgEl.value = tpl.body;
   msgEl.dir = outLang === "ar" ? "rtl" : "ltr";
+  document.getElementById("btnOutPreview").href = leadPreviewUrl(activeLead, outLang, false);
 }
 
-async function saveOutreachCrm(overrideStage) {
-  if (!activeLead) return;
-  const stage = overrideStage || document.getElementById("outCrmStage").value;
-  const notes = document.getElementById("outNotes").value;
-  activeLead.crm_status = stage;
-  activeLead.notes = notes;
-  saveLocalCrmOverride(activeLead.place_id || activeLead.business_name, { crm_status: stage, notes });
-  document.getElementById("outCrmStage").value = stage;
+async function persistCrmPatch(lead, patch) {
+  Object.assign(lead, patch);
+  saveLocalCrmOverride(lead.place_id || lead.business_name, patch);
   if (engineMode !== "vercel" || remoteEngineUrl) {
     try {
       await fetch(`${apiBase()}/api/leads/crm`, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          place_id: activeLead.place_id,
-          business_name: activeLead.business_name,
-          crm_status: stage,
-          notes,
+        body: JSON.stringify(Object.assign({
+          place_id: lead.place_id,
+          business_name: lead.business_name,
           months: lookbackMonths,
-        }),
+        }, patch)),
       });
     } catch {}
   }
-  showToast(`Saved (${stage})`);
+  updatePqBadge();
+}
+
+async function saveOutreachCrm(overrideStage, overrideFollowUp) {
+  if (!activeLead) return;
+  const stage = overrideStage || document.getElementById("outCrmStage").value;
+  const notes = document.getElementById("outNotes").value;
+  const follow_up_date = overrideFollowUp !== undefined ? overrideFollowUp : document.getElementById("outFollowUp").value;
+  document.getElementById("outCrmStage").value = stage;
+  document.getElementById("outFollowUp").value = follow_up_date;
+  await persistCrmPatch(activeLead, { crm_status: stage, notes, follow_up_date });
+  showToast(`Saved (${stage}${follow_up_date ? " · FU " + follow_up_date : ""})`);
   renderDirectory();
 }
 
@@ -1741,7 +1844,8 @@ function sendWhatsApp() {
   if (!wa) { showToast("No phone number on this lead"); return; }
   const text = encodeURIComponent(document.getElementById("outMessage").value);
   window.open(`https://wa.me/${wa}?text=${text}`, "_blank", "noopener");
-  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted");
+  const nextFu = document.getElementById("outFollowUp").value || addDaysIso(3);
+  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted", nextFu);
 }
 
 function sendEmail() {
@@ -1750,7 +1854,8 @@ function sendEmail() {
   const sub = encodeURIComponent(document.getElementById("outSubject").value);
   const body = encodeURIComponent(document.getElementById("outMessage").value);
   window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
-  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted");
+  const nextFu = document.getElementById("outFollowUp").value || addDaysIso(3);
+  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted", nextFu);
 }
 
 function copyOutreach() {
@@ -1764,6 +1869,7 @@ function getFiltered() {
     const isHot = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade";
     if (activeFilter === "new" && !l.is_new_6m) return false;
     if (activeFilter === "hot" && !isHot) return false;
+    if (activeFilter === "due" && !isDueToday(l)) return false;
     if (activeFilter === "email" && emails.length === 0) return false;
     if (activeCat && l.category_group !== activeCat) return false;
     if (activeCrm && (l.crm_status || "New") !== activeCrm) return false;
@@ -1832,6 +1938,7 @@ function renderDirectory() {
             <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
             ${renderAuditBadge(l)}
             ${emails.length ? `<span class="tag ${l.email_verified === 'Verified (MX)' ? 'tag-green' : 'tag-blue'}">${l.email_verified === 'Verified (MX)' ? 'MX Verified' : 'Email'}</span>` : ''}
+            ${l.follow_up_date ? `<span class="tag ${isDueToday(l) ? 'tag-red' : 'tag-gray'}">${isDueToday(l) ? 'Due Today' : 'FU ' + esc(l.follow_up_date)}</span>` : ''}
           </div>
 
           <div class="pitch-box">
@@ -1851,6 +1958,7 @@ function renderDirectory() {
 
           <div class="card-footer">
             <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach &amp; Notes</button>
+            <a class="act-pill act-pill-green" href="${esc(leadPreviewUrl(l, 'en', false))}" target="_blank" rel="noopener">Demo Site ↗</a>
             ${emails.length ? `<button class="act-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
             ${l.phone ? `<button class="act-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
             ${l.social_links?.instagram ? `<a class="act-pill" href="${esc(l.social_links.instagram)}" target="_blank" rel="noopener">IG ↗</a>` : ""}
@@ -1890,6 +1998,135 @@ function renderDirectory() {
     `;
   }
 }
+
+/* Power Outreach Queue */
+let pqMode = "hot", pqList = [], pqIdx = 0, pqSentCount = 0, pqLang = "en";
+let repositionPqMode = () => {};
+
+function buildPqList() {
+  if (pqMode === "due") {
+    return LEADS.filter(isDueToday);
+  }
+  if (pqMode === "all_new") {
+    return LEADS.filter(l => (l.crm_status || "New") === "New" && (l.phone || (l.emails_list || []).length));
+  }
+  return LEADS.filter(l =>
+    (l.crm_status || "New") === "New" &&
+    (l.phone || (l.emails_list || []).length) &&
+    (l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.is_new_6m)
+  );
+}
+
+function openPowerQueue() {
+  pqList = buildPqList();
+  pqIdx = 0;
+  document.getElementById("powerQueueSheet").classList.add("open");
+  requestAnimationFrame(() => repositionPqMode());
+  renderPqCard();
+}
+function closePowerQueue() {
+  document.getElementById("powerQueueSheet").classList.remove("open");
+  renderDirectory();
+}
+function switchPqLang(lang) { pqLang = lang; renderPqCard(); }
+function stepPq(delta) {
+  if (!pqList.length) return;
+  pqIdx = Math.max(0, Math.min(pqList.length - 1, pqIdx + delta));
+  renderPqCard();
+}
+
+function renderPqCard() {
+  const body = document.getElementById("pqBody");
+  document.getElementById("pqSessionTag").textContent = `Sent this session: ${pqSentCount}`;
+  document.getElementById("pqCounter").textContent = pqList.length ? `${pqIdx + 1} / ${pqList.length}` : "0 / 0";
+  document.getElementById("pqProgress").style.width = pqList.length ? `${Math.round(((pqIdx + 1) / pqList.length) * 100)}%` : "0%";
+
+  if (!pqList.length || pqIdx >= pqList.length) {
+    body.innerHTML = `<div class="empty-state glass" style="padding:36px;">Queue complete! ${pqSentCount} pitches sent this session. Switch queue mode above or close.</div>`;
+    return;
+  }
+  const l = pqList[pqIdx];
+  const tpl = buildTemplate(l, pqLang, l.phone ? "whatsapp" : "email");
+  const emails = l.emails_list || [];
+  body.innerHTML = `
+    <div style="animation:fadeSlide 0.3s var(--spring)">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;">
+        <div>
+          <div style="font-size:1.3rem; font-weight:750; letter-spacing:-0.025em;">${esc(l.business_name)}</div>
+          <div style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;">${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0}) · ${esc(l.phone || 'No phone')}</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <span class="tag tag-blue">Opp ${l.opportunity_score || 50}%</span>
+          ${renderAuditBadge(l)}
+        </div>
+      </div>
+
+      <div class="pitch-box" style="margin-bottom:12px;">
+        <span class="pitch-lbl">Pitch Angle</span>${esc(l.pitch_angle || '')}
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <div style="display:flex; gap:6px;">
+          <button class="act-pill ${pqLang === 'en' ? 'act-pill-blue' : ''}" onclick="switchPqLang('en')">English</button>
+          <button class="act-pill ${pqLang === 'ar' ? 'act-pill-blue' : ''}" onclick="switchPqLang('ar')">العربية</button>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <a class="act-pill act-pill-green" href="${esc(leadPreviewUrl(l, pqLang, false))}" target="_blank" rel="noopener">Open Demo Site ↗</a>
+          <button class="act-pill" onclick="copyText(document.getElementById('pqMsg').value, 'pitch')">Copy (C)</button>
+        </div>
+      </div>
+
+      <textarea class="ios-textarea" id="pqMsg" rows="6" dir="${pqLang === 'ar' ? 'rtl' : 'ltr'}" style="margin-bottom:14px;">${esc(tpl.body)}</textarea>
+
+      <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          ${l.phone ? `<button class="ios-btn ios-btn-green" onclick="pqSend('whatsapp')">Send WhatsApp + Next (W)</button>` : ""}
+          ${emails.length ? `<button class="ios-btn ios-btn-blue" onclick="pqSend('email')">Send Email + Next (E)</button>` : ""}
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="ios-btn" onclick="stepPq(-1)">← Back</button>
+          <button class="ios-btn" onclick="pqSkip()">Skip (S) →</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function pqSend(channel) {
+  const l = pqList[pqIdx];
+  if (!l) return;
+  const msg = document.getElementById("pqMsg").value;
+  if (channel === "whatsapp" && l.phone) {
+    const wa = l.phone_norm || (l.phone || "").replace(/\D/g, "");
+    window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+  } else if (channel === "email" && (l.emails_list || []).length) {
+    const tpl = buildTemplate(l, pqLang, "email");
+    window.location.href = `mailto:${l.emails_list[0]}?subject=${encodeURIComponent(tpl.subject)}&body=${encodeURIComponent(msg)}`;
+  }
+  const nextTouches = (l.touch_count || 0) + 1;
+  await persistCrmPatch(l, { crm_status: "Contacted", follow_up_date: addDaysIso(3), touch_count: nextTouches });
+  pqSentCount++;
+  pqList.splice(pqIdx, 1);
+  if (pqIdx >= pqList.length) pqIdx = Math.max(0, pqList.length - 1);
+  showToast(`Contacted ${l.business_name} · Follow-up in 3 days`);
+  renderPqCard();
+}
+
+function pqSkip() {
+  if (pqIdx < pqList.length - 1) { pqIdx++; renderPqCard(); }
+  else showToast("End of queue");
+}
+
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("powerQueueSheet").classList.contains("open")) return;
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === "w") { e.preventDefault(); pqSend("whatsapp"); }
+  else if (k === "e") { e.preventDefault(); pqSend("email"); }
+  else if (k === "c") { e.preventDefault(); copyText(document.getElementById("pqMsg")?.value || "", "pitch"); }
+  else if (k === "s" || e.key === "ArrowRight") { e.preventDefault(); pqSkip(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); stepPq(-1); }
+});
 
 /* Showcase */
 let scList = [], scIdx = 0, scPaused = false, scTimer = null;
@@ -1950,6 +2187,7 @@ setupSegmented("filterSeg", val => { activeFilter = val; renderDirectory(); });
 setupSegmented("layoutSeg", val => { layoutMode = val; renderDirectory(); });
 repositionOutLang = setupSegmented("outLangSeg", val => { outLang = val; refreshOutreachDraft(); });
 repositionOutChan = setupSegmented("outChanSeg", val => { outChan = val; refreshOutreachDraft(); });
+repositionPqMode = setupSegmented("pqModeSeg", val => { pqMode = val; pqList = buildPqList(); pqIdx = 0; renderPqCard(); });
 repositionScanMode = setupSegmented("scanModeSeg", val => {
   scanMode = val;
   document.getElementById("osmInfoBox").style.display = val === "osm" ? "" : "none";

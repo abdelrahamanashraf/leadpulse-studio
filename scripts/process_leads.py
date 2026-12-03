@@ -38,6 +38,7 @@ from openpyxl.utils import get_column_letter
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import audit_websites  # noqa: E402
 import export_visual_report  # noqa: E402
+import preview_generator  # noqa: E402
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -907,6 +908,8 @@ def export_all(leads: list[dict[str, Any]], lookback_months: int = 6) -> dict[st
     for rec in leads:
         slinks = rec.get("social_links") or {}
         rec["social_summary"] = ", ".join(f"{k}: {v}" for k, v in slinks.items()) if isinstance(slinks, dict) else ""
+        rec["preview_slug"] = preview_generator.slugify_lead(rec)
+        rec.setdefault("touch_count", 0)
 
     MASTER_FILE.write_text(json.dumps(leads, indent=2, ensure_ascii=False), encoding="utf-8")
 

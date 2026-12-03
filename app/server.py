@@ -37,6 +37,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 import audit_websites  # noqa: E402
 import export_visual_report  # noqa: E402
 import osm_scraper  # noqa: E402
+import preview_generator  # noqa: E402
 import process_leads  # noqa: E402
 
 CATEGORY_CATALOG: list[dict[str, Any]] = [
@@ -522,6 +523,8 @@ def build_leads_response(
         r.setdefault("crm_status", "New")
         r.setdefault("notes", "")
         r.setdefault("follow_up_date", "")
+        r.setdefault("touch_count", 0)
+        r["preview_slug"] = preview_generator.slugify_lead(r)
         audit_websites.classify_record_offline(r)
         r["lead_segment"] = process_leads.assign_segment(r)
         if ref_lat is not None and ref_lng is not None and isinstance(r.get("latitude"), (int, float)) and isinstance(r.get("longitude"), (int, float)):
@@ -568,6 +571,7 @@ def update_lead_crm(body: dict[str, Any]) -> tuple[bool, str, dict[str, Any] | N
     crm_status = body.get("crm_status")
     notes = body.get("notes")
     follow_up_date = body.get("follow_up_date")
+    touch_count = body.get("touch_count")
     months = max(1, min(24, int(body.get("months", 6))))
 
     if crm_status is not None and crm_status not in VALID_CRM_STATUSES:
@@ -594,6 +598,8 @@ def update_lead_crm(body: dict[str, Any]) -> tuple[bool, str, dict[str, Any] | N
             target["notes"] = str(notes).strip()
         if follow_up_date is not None:
             target["follow_up_date"] = str(follow_up_date).strip()
+        if touch_count is not None:
+            target["touch_count"] = max(0, int(touch_count))
 
         process_leads.export_all(leads, lookback_months=months)
         return True, "CRM updated", dict(target)
@@ -645,6 +651,23 @@ class AppHandler(BaseHTTPRequestHandler):
 
         if path in ("/", "/index.html"):
             self.send_file(STATIC_DIR / "index.html")
+            return
+
+        if path.startswith("/preview/"):
+            slug = path.rstrip("/").rsplit("/", 1)[-1]
+            lang = (qs.get("lang") or ["en"])[0]
+            with MASTER_LOCK:
+                leads = process_leads.load_master()
+            match = preview_generator.find_lead_by_slug(leads, slug)
+            if not match:
+                self.send_json({"error": "Preview lead not found"}, status=404)
+                return
+            html_bytes = preview_generator.render_preview_html(match, lang=lang).encode("utf-8")
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(html_bytes)))
+            self.end_headers()
+            self.wfile.write(html_bytes)
             return
 
         if path == "/api/health":
