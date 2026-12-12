@@ -507,6 +507,7 @@
         <button class="seg-btn active" data-val="overview">Overview</button>
         <button class="seg-btn" data-val="directory">Directory</button>
         <button class="seg-btn" data-val="map">Street Map</button>
+        <button class="seg-btn" data-val="racks">Server Racks</button>
       </div>
     </div>
 
@@ -690,7 +691,103 @@
       <div class="table-scroll" id="tableBody"></div>
     </div>
   </section>
+
+  <!-- Isolated Section: Server Racks B2B Prospects (Separate Dataset) -->
+  <section id="racksSection" style="display:none;">
+    <div class="card-panel glass" style="margin-bottom:18px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:14px;">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <div class="section-title" style="font-size:1.22rem;">Server Racks &amp; Network Cabinets Prospects</div>
+          <span class="tag tag-indigo">Isolated Dataset</span>
+        </div>
+        <div class="section-sub" style="margin-top:4px;">B2B companies that need or have high potential need for 6U–42U server racks, network cabinets &amp; PDUs — kept 100% separate from your main leads.</div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <a class="ios-btn" id="btnRacksExcel" href="/api/racks/export/excel">Excel (.xlsx) ↓</a>
+        <a class="ios-btn" id="btnRacksCsv" href="/api/racks/export/csv/all">CSV ↓</a>
+        <button class="ios-btn ios-btn-blue" onclick="openRackScanSheet()">+ Scan Rack Leads</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="racksKpiGrid"></div>
+
+    <div class="card-panel glass" style="margin-bottom:18px;">
+      <div class="section-head" style="margin-bottom:12px;">
+        <div class="section-title">Target B2B Segments</div>
+        <div class="section-sub">Click any segment to filter prospects</div>
+      </div>
+      <div id="racksSegBars"></div>
+    </div>
+
+    <div class="filter-bar glass">
+      <div class="segmented" id="racksFilterSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="all">All</button>
+        <button class="seg-btn" data-val="tier1">Tier 1 · Direct</button>
+        <button class="seg-btn" data-val="tier2">Tier 2 · Enterprise</button>
+        <button class="seg-btn" data-val="tier3">Tier 3 · SMB</button>
+        <button class="seg-btn" data-val="email">Has Email</button>
+      </div>
+      <div class="filter-right">
+        <div class="segmented" id="racksPitchLangSeg" title="WhatsApp pitch language">
+          <div class="seg-thumb"></div>
+          <button class="seg-btn active" data-val="en">EN Pitch</button>
+          <button class="seg-btn" data-val="ar">AR Pitch</button>
+        </div>
+        <div class="search-wrap">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35"></path></svg>
+          <input class="ios-input with-icon" id="racksSearchInput" type="search" placeholder="Search company, rack spec…" />
+        </div>
+      </div>
+    </div>
+
+    <div class="leads-grid" id="racksCardsGrid"></div>
+  </section>
 </main>
+
+<!-- Isolated Server Racks Scan Modal -->
+<div class="sheet-backdrop" id="rackScanSheet" onclick="if(event.target===this) closeRackScanSheet()">
+  <div class="sheet" style="width:min(620px, 100%);">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Scan Server Rack Prospects</div>
+        <div style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;">Saves exclusively to the isolated Server Racks dataset</div>
+      </div>
+      <button class="ios-btn ios-btn-icon" onclick="closeRackScanSheet()" aria-label="Close">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div style="font-size:0.8rem; font-weight:600; color:var(--ink-2); margin-bottom:8px;">Target City</div>
+    <input class="ios-input" id="rackCityInput" value="Cairo Egypt" style="width:100%; margin-bottom:14px;" placeholder="e.g. Cairo Egypt, Alexandria Egypt, Riyadh Saudi Arabia, Dubai UAE" />
+
+    <div class="settings-list">
+      <div class="setting-row">
+        <div>
+          <div>Include Arabic Queries</div>
+          <div class="setting-desc">Searches Arabic IT integrators, CCTV, hospitals &amp; factories too</div>
+        </div>
+        <label class="ios-switch"><input type="checkbox" id="rackOptArabic" checked /><span class="ios-slider"></span></label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div>Scroll Depth</div>
+          <div class="setting-desc">Higher depth pulls more B2B companies per segment</div>
+        </div>
+        <select class="ios-select" id="rackOptDepth">
+          <option value="1" selected>Depth 1 (~20 / query)</option>
+          <option value="2">Depth 2 (~35 / query)</option>
+          <option value="3">Depth 3 (~55 / query)</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="ios-btn" onclick="closeRackScanSheet()">Cancel</button>
+      <button class="ios-btn ios-btn-blue" onclick="startRackScan()">Start Racks Scan</button>
+    </div>
+  </div>
+</div>
 
 <!-- iOS Modal Sheet: New Multi-Category Scan (English + Arabic) -->
 <div class="sheet-backdrop" id="scanSheet" onclick="if(event.target===this) closeScanSheet()">
@@ -2179,9 +2276,219 @@ setupSegmented("mainViewSeg", val => {
   currentView = val;
   document.getElementById("overviewSection").style.display = val === "overview" ? "" : "none";
   document.getElementById("mapSection").style.display = val === "map" ? "" : "none";
-  document.getElementById("directorySection").style.display = val === "map" ? "none" : "";
+  document.getElementById("directorySection").style.display = (val === "overview" || val === "directory") ? "" : "none";
+  document.getElementById("racksSection").style.display = val === "racks" ? "" : "none";
   if (val === "map") setTimeout(renderMap, 60);
+  if (val === "racks") {
+    loadRacks();
+    requestAnimationFrame(() => { repositionRacksFilter(); repositionRacksLang(); });
+  }
 });
+
+/* ================= ISOLATED SERVER RACKS SECTION ================= */
+let RACKS_LEADS = [];
+let racksFilter = "all";
+let racksActiveSeg = "";
+let racksSearch = "";
+let racksPitchLang = "en";
+let repositionRacksFilter = () => {};
+let repositionRacksLang = () => {};
+
+function loadLocalRacksCrm() {
+  try { return JSON.parse(localStorage.getItem("leadpulse_racks_crm") || "{}"); }
+  catch { return {}; }
+}
+function saveLocalRacksCrm(key, patch) {
+  const all = loadLocalRacksCrm();
+  all[key] = Object.assign(all[key] || {}, patch);
+  localStorage.setItem("leadpulse_racks_crm", JSON.stringify(all));
+}
+
+async function loadRacks() {
+  const b = apiBase();
+  document.getElementById("btnRacksExcel").href = `${b}/api/racks/export/excel`;
+  document.getElementById("btnRacksCsv").href = `${b}/api/racks/export/csv/all`;
+  try {
+    const res = await fetch(`${b}/api/racks`);
+    if (!res.ok) throw new Error("fallback");
+    const data = await res.json();
+    RACKS_LEADS = data.leads || [];
+  } catch {
+    try {
+      const res = await fetch("/data/racks_leads.json");
+      const arr = await res.json();
+      const ov = loadLocalRacksCrm();
+      arr.forEach(r => {
+        const patch = ov[r.place_id || r.business_name];
+        if (patch) Object.assign(r, patch);
+      });
+      RACKS_LEADS = arr;
+    } catch {
+      RACKS_LEADS = [];
+    }
+  }
+  renderRacks();
+}
+
+function buildRackWhatsAppUrl(r) {
+  const wa = r.phone_norm || (r.phone || "").replace(/\D/g, "");
+  if (!wa) return "";
+  const name = r.business_name || "";
+  const spec = r.recommended_rack || "Server Racks & Network Cabinets (6U–42U)";
+  const msg = racksPitchLang === "ar"
+    ? `أهلاً بفريق ${name}،\nبنورد راكات سيرفرات وكبائن شبكات (من 6U حتى 42U) بأسعار ممتازة للشركات والمشاريع مع توافر فوري للـ PDUs والـ Patch Panels.\nبخصوص طبيعة شغلكم بنرشح لكم (${spec}). هل ممكن نبعت لحضراتكم قائمة الأسعار والكتالوج؟`
+    : `Hi ${name} team,\nWe supply enterprise server racks & network cabinets (6U to 42U) along with PDUs, patch panels, and accessories with fast local stock and B2B pricing.\nBased on your setup (${spec}), would you like me to share our latest catalog & price list?`;
+  return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+}
+
+async function updateRackCrm(placeId, businessName, status) {
+  const key = placeId || businessName;
+  saveLocalRacksCrm(key, { crm_status: status });
+  const match = RACKS_LEADS.find(r => (placeId && r.place_id === placeId) || r.business_name === businessName);
+  if (match) match.crm_status = status;
+  if (engineMode !== "vercel" || remoteEngineUrl) {
+    try {
+      await fetch(`${apiBase()}/api/racks/crm`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ place_id: placeId, business_name: businessName, crm_status: status }),
+      });
+    } catch {}
+  }
+  showToast(`Rack lead marked ${status}`);
+  renderRacks();
+}
+
+function toggleRacksSeg(segName) {
+  racksActiveSeg = racksActiveSeg === segName ? "" : segName;
+  renderRacks();
+}
+
+function renderRacks() {
+  const total = RACKS_LEADS.length;
+  const t1 = RACKS_LEADS.filter(r => (r.rack_tier || "").includes("Tier 1")).length;
+  const t2 = RACKS_LEADS.filter(r => (r.rack_tier || "").includes("Tier 2")).length;
+  const em = RACKS_LEADS.filter(r => (r.emails_list || []).length > 0).length;
+  const ph = RACKS_LEADS.filter(r => r.phone).length;
+
+  document.getElementById("racksKpiGrid").innerHTML = [
+    { lbl: "Total Rack Prospects", val: total, sub: "Isolated from main leads", bg: "var(--blue-soft)", col: "var(--blue)" },
+    { lbl: "Tier 1 · Direct Buyers", val: t1, sub: "IT integrators, CCTV, Data Centers", bg: "var(--green-soft)", col: "var(--green)" },
+    { lbl: "Tier 2 · Enterprise", val: t2, sub: "Hospitals, Factories, Hotels, Schools", bg: "var(--indigo-soft)", col: "var(--indigo)" },
+    { lbl: "Reachable Contacts", val: ph, sub: `${em} with email · ${ph} with phone`, bg: "var(--orange-soft)", col: "var(--orange)" },
+  ].map(c => `
+    <div class="kpi-card glass">
+      <div class="kpi-head"><span class="kpi-label">${c.lbl}</span></div>
+      <div class="kpi-value" style="color:${c.col}">${c.val}</div>
+      <div class="kpi-sub">${c.sub}</div>
+    </div>
+  `).join("");
+
+  const segMap = {};
+  RACKS_LEADS.forEach(r => {
+    const s = r.rack_segment || "Other";
+    segMap[s] = (segMap[s] || 0) + 1;
+  });
+  const sortedSegs = Object.entries(segMap).sort((a, b) => b[1] - a[1]);
+  const maxSeg = Math.max(...sortedSegs.map(x => x[1]), 1);
+  const cols = ["#007aff", "#34c759", "#5856d6", "#ff9500", "#af52de", "#32ade6", "#ff3b30"];
+  document.getElementById("racksSegBars").innerHTML = sortedSegs.map(([name, cnt], i) => `
+    <div class="cat-bar-item ${racksActiveSeg === name ? 'selected' : ''}" onclick="toggleRacksSeg('${esc(name)}')">
+      <div class="cat-bar-top">
+        <span class="cat-bar-name">${esc(name)}</span>
+        <span class="cat-bar-counts"><strong>${cnt}</strong> companies</span>
+      </div>
+      <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${Math.max(8, Math.round((cnt / maxSeg) * 100))}%; background:${cols[i % cols.length]}"></div></div>
+    </div>
+  `).join("") || '<div style="color:var(--ink-3); font-size:0.86rem;">No Server Rack prospects collected yet.</div>';
+
+  const filtered = RACKS_LEADS.filter(r => {
+    if (racksFilter === "tier1" && !(r.rack_tier || "").includes("Tier 1")) return false;
+    if (racksFilter === "tier2" && !(r.rack_tier || "").includes("Tier 2")) return false;
+    if (racksFilter === "tier3" && !(r.rack_tier || "").includes("Tier 3")) return false;
+    if (racksFilter === "email" && !(r.emails_list || []).length) return false;
+    if (racksActiveSeg && r.rack_segment !== racksActiveSeg) return false;
+    if (racksSearch) {
+      const hay = (r.business_name + " " + r.rack_segment + " " + r.recommended_rack + " " + r.rack_pitch + " " + r.phone + " " + r.emails + " " + r.address).toLowerCase();
+      if (!hay.includes(racksSearch)) return false;
+    }
+    return true;
+  });
+
+  const stages = ["New", "Contacted", "Replied", "Meeting", "Won", "Skipped"];
+  const grid = document.getElementById("racksCardsGrid");
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state glass">No Server Rack prospects match these filters.</div>';
+    return;
+  }
+  grid.innerHTML = filtered.map((r, idx) => {
+    const crm = r.crm_status || "New";
+    const emails = r.emails_list || [];
+    const tierCls = (r.rack_tier || "").includes("Tier 1") ? "tag-green" : ((r.rack_tier || "").includes("Tier 2") ? "tag-blue" : "tag-gray");
+    const waUrl = buildRackWhatsAppUrl(r);
+    return `
+      <article class="lead-card glass" style="animation-delay:${Math.min(idx * 20, 220)}ms">
+        <div class="lead-top">
+          <div style="min-width:0;">
+            <div class="lead-title">${esc(r.business_name)}</div>
+            <div class="lead-meta">${esc(r.rack_segment)} · ${r.rating ? r.rating + ' ★' : 'B2B'} (${r.review_count || 0})</div>
+          </div>
+          <select class="crm-select crm-${esc(crm)}" onchange="updateRackCrm('${esc(r.place_id || '')}', '${esc(r.business_name)}', this.value)">
+            ${stages.map(s => `<option value="${s}" ${s === crm ? 'selected' : ''}>${s}</option>`).join("")}
+          </select>
+        </div>
+
+        <div class="pill-row">
+          <span class="tag tag-blue">Need ${r.rack_score || 75}%</span>
+          <span class="tag ${tierCls}">${esc(r.rack_tier || 'Tier 2')}</span>
+          ${emails.length ? '<span class="tag tag-indigo">Email</span>' : ''}
+        </div>
+
+        <div class="pitch-box">
+          <span class="pitch-lbl">Recommended Spec · ${esc(r.recommended_rack || '18U–42U Rack')}</span>
+          ${esc(r.rack_pitch || '')}
+        </div>
+
+        <div class="info-list">
+          ${emails.length ? `<div class="info-row">${ICONS.mail}<span>${esc(emails.join(", "))}</span></div>` : ""}
+          ${r.phone ? `<div class="info-row">${ICONS.phone}<span>${esc(r.phone)}</span></div>` : ""}
+          ${r.website ? `<div class="info-row">${ICONS.globe}<a href="${esc(r.website)}" target="_blank" rel="noopener">${esc(r.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>` : ""}
+          ${r.address ? `<div class="info-row">${ICONS.pin}<span style="color:var(--ink-3); font-size:0.78rem;">${esc(r.address)}</span></div>` : ""}
+        </div>
+
+        <div class="card-footer">
+          ${waUrl ? `<a class="act-pill act-pill-green" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp Pitch</a>` : ""}
+          ${emails.length ? `<button class="act-pill act-pill-blue" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
+          ${r.phone ? `<button class="act-pill" onclick="copyText('${esc(r.phone)}', 'phone')">Copy Phone</button>` : ""}
+          ${r.maps_link ? `<a class="act-pill" href="${esc(r.maps_link)}" target="_blank" rel="noopener">Maps ↗</a>` : ""}
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+function openRackScanSheet() { document.getElementById("rackScanSheet").classList.add("open"); }
+function closeRackScanSheet() { document.getElementById("rackScanSheet").classList.remove("open"); }
+
+async function startRackScan() {
+  if (engineMode === "vercel" && !remoteEngineUrl) {
+    showToast("Run ./scripts/start_app.sh locally or connect a local engine URL");
+    return;
+  }
+  const city = document.getElementById("rackCityInput").value.trim() || "Cairo Egypt";
+  const depth = Number(document.getElementById("rackOptDepth").value || 1);
+  const include_arabic = document.getElementById("rackOptArabic").checked;
+  closeRackScanSheet();
+  const res = await fetch(`${apiBase()}/api/racks/scan`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ city, depth, include_arabic }),
+  });
+  const data = await res.json();
+  showToast(data.message || "Started Server Racks scan");
+}
+
+repositionRacksFilter = setupSegmented("racksFilterSeg", val => { racksFilter = val; renderRacks(); });
+repositionRacksLang = setupSegmented("racksPitchLangSeg", val => { racksPitchLang = val; renderRacks(); });
+document.getElementById("racksSearchInput").oninput = e => { racksSearch = e.target.value.trim().toLowerCase(); renderRacks(); };
 setupSegmented("monthsSeg", val => { lookbackMonths = Number(val); updateExportLinks(); loadLeads(); });
 setupSegmented("filterSeg", val => { activeFilter = val; renderDirectory(); });
 setupSegmented("layoutSeg", val => { layoutMode = val; renderDirectory(); });

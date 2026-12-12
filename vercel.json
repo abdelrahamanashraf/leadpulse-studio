@@ -1,10 +1,11 @@
 {
   "version": 2,
-  "buildCommand": "mkdir -p public/data && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/index.html -o public/index.html && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/leads.json -o public/data/leads.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/categories.json -o public/data/categories.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/docs/index.html -o public/visual-report.html",
+  "buildCommand": "mkdir -p public/data && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/index.html -o public/index.html && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/leads.json -o public/data/leads.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/racks_leads.json -o public/data/racks_leads.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/categories.json -o public/data/categories.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/docs/index.html -o public/visual-report.html",
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api/audit", "destination": "/api/audit.py" },
     { "source": "/api/export/:path*", "destination": "/api/export.py" },
+    { "source": "/api/racks/export/:path*", "destination": "/api/racks_export.py" },
     { "source": "/preview/:slug", "destination": "/api/preview.py" }
   ],
   "functions": {

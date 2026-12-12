@@ -39,6 +39,7 @@ import export_visual_report  # noqa: E402
 import osm_scraper  # noqa: E402
 import preview_generator  # noqa: E402
 import process_leads  # noqa: E402
+import racks_scraper  # noqa: E402
 
 CATEGORY_CATALOG: list[dict[str, Any]] = [
     {"id": "healthcare", "name": "Healthcare & Clinics", "terms": ["dental clinic", "dental implants", "orthodontist", "dermatology clinic", "laser clinic", "medical laboratory", "physiotherapy clinic", "eye clinic"], "terms_ar": ["عيادة اسنان", "مركز زراعة اسنان", "عيادة جلدية وليزر", "معمل تحاليل", "مركز طبي", "علاج طبيعي"]},
@@ -92,6 +93,7 @@ ARABIC_LOCATION_MAP = {
 
 VALID_CRM_STATUSES = {"New", "Contacted", "Replied", "Meeting", "Won", "Skipped"}
 MASTER_LOCK = threading.Lock()
+RACKS_LOCK = threading.Lock()
 BUDGET_PATH = BASE_DIR / "data" / "ip_budget.json"
 DAILY_SAFE_LIMIT = 200
 
@@ -685,6 +687,45 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_json(build_leads_response(months, ref_lat=ref_lat, ref_lng=ref_lng))
             return
 
+        if path == "/api/racks":
+            with RACKS_LOCK:
+                rleads = racks_scraper.load_racks_master()
+            self.send_json({
+                "engine_mode": "local",
+                "total": len(rleads),
+                "tier1": sum(1 for r in rleads if "Tier 1" in (r.get("rack_tier") or "")),
+                "tier2": sum(1 for r in rleads if "Tier 2" in (r.get("rack_tier") or "")),
+                "tier3": sum(1 for r in rleads if "Tier 3" in (r.get("rack_tier") or "")),
+                "has_email": sum(1 for r in rleads if r.get("emails_list")),
+                "phone_ready": sum(1 for r in rleads if r.get("phone")),
+                "segments": [
+                    {"id": s["id"], "name": s["name"], "tier": s["tier"], "recommended_rack": s["recommended_rack"]}
+                    for s in racks_scraper.RACK_SEGMENTS
+                ],
+                "leads": rleads,
+            })
+            return
+
+        if path == "/api/racks/export/excel":
+            with RACKS_LOCK:
+                rleads = racks_scraper.load_racks_master()
+                racks_scraper.export_racks_all(rleads)
+            self.send_file(racks_scraper.RACKS_OUTPUT / "racks_leads.xlsx", as_attachment=True)
+            return
+
+        if path.startswith("/api/racks/export/csv/"):
+            kind = path.rsplit("/", 1)[-1]
+            with RACKS_LOCK:
+                rleads = racks_scraper.load_racks_master()
+                racks_scraper.export_racks_all(rleads)
+            mp = {
+                "email": racks_scraper.RACKS_OUTPUT / "racks_has_email.csv",
+                "phone": racks_scraper.RACKS_OUTPUT / "racks_phone_only.csv",
+                "all": racks_scraper.RACKS_OUTPUT / "racks_all.csv",
+            }
+            self.send_file(mp.get(kind, racks_scraper.RACKS_OUTPUT / "racks_all.csv"), as_attachment=True)
+            return
+
         if path == "/api/scan/stream":
             self.send_response(HTTPStatus.OK)
             self.send_header("Content-Type", "text/event-stream")
@@ -813,6 +854,50 @@ class AppHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/leads/crm":
             ok, message, lead = update_lead_crm(body)
             self.send_json({"ok": ok, "message": message, "lead": lead}, status=200 if ok else 400)
+            return
+
+        if parsed.path == "/api/racks/crm":
+            pid = str(body.get("place_id") or "").strip()
+            bname = str(body.get("business_name") or "").strip()
+            status = body.get("crm_status")
+            notes = body.get("notes")
+            with RACKS_LOCK:
+                rleads = racks_scraper.load_racks_master()
+                target = next((r for r in rleads if (pid and r.get("place_id") == pid) or (bname and r.get("business_name") == bname)), None)
+                if not target:
+                    self.send_json({"ok": False, "message": "Rack lead not found"}, status=404)
+                    return
+                if status in VALID_CRM_STATUSES:
+                    target["crm_status"] = status
+                if notes is not None:
+                    target["notes"] = str(notes).strip()
+                racks_scraper.export_racks_all(rleads)
+            self.send_json({"ok": True, "message": "Saved", "lead": target})
+            return
+
+        if parsed.path == "/api/racks/scan":
+            city = str(body.get("city") or "Cairo Egypt").strip()
+            depth = max(1, min(5, int(body.get("depth", 1))))
+            seg_ids = set(body.get("segments") or [])
+            inc_ar = bool(body.get("include_arabic", True))
+            queries: list[tuple[str, str]] = []
+            for seg in racks_scraper.RACK_SEGMENTS:
+                if seg_ids and seg["id"] not in seg_ids:
+                    continue
+                queries.append((f"{seg['terms_en'][0]} {city}", "en"))
+                if inc_ar and seg.get("terms_ar"):
+                    city_ar = "القاهرة" if "cairo" in city.lower() else city
+                    queries.append((f"{seg['terms_ar'][0]} {city_ar}", "ar"))
+            if not queries:
+                self.send_json({"ok": False, "message": "Select at least one segment."}, status=400)
+                return
+
+            def _worker() -> None:
+                with RACKS_LOCK:
+                    racks_scraper.scrape_gmaps_queries(queries, depth=depth, extract_emails=True, run_audit=True)
+
+            threading.Thread(target=_worker, daemon=True).start()
+            self.send_json({"ok": True, "message": f"Started isolated Server Racks scan ({len(queries)} queries in {city}). Refresh in ~1-2 min!"})
             return
 
         if parsed.path == "/api/reprocess":
