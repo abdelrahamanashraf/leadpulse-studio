@@ -725,8 +725,9 @@
         <button class="seg-btn active" data-val="all">All</button>
         <button class="seg-btn" data-val="tier1">Tier 1 · Direct</button>
         <button class="seg-btn" data-val="tier2">Tier 2 · Enterprise</button>
-        <button class="seg-btn" data-val="tier3">Tier 3 · SMB</button>
+        <button class="seg-btn" data-val="whatsapp">WhatsApp Ready</button>
         <button class="seg-btn" data-val="email">Has Email</button>
+        <button class="seg-btn" data-val="dm">Decision-Makers</button>
       </div>
       <div class="filter-right">
         <div class="segmented" id="racksPitchLangSeg" title="WhatsApp pitch language">
@@ -2330,8 +2331,15 @@ async function loadRacks() {
   renderRacks();
 }
 
+function isRackWhatsAppMobile(r) {
+  const p = r.phone_norm || (r.phone || "").replace(/\D/g, "");
+  return /^(2010|2011|2012|2015|010|011|012|015)/.test(p);
+}
+
 function buildRackWhatsAppUrl(r) {
-  const wa = r.phone_norm || (r.phone || "").replace(/\D/g, "");
+  if (!isRackWhatsAppMobile(r)) return "";
+  let wa = r.phone_norm || (r.phone || "").replace(/\D/g, "");
+  if (/^01[0125]/.test(wa)) wa = "2" + wa;
   if (!wa) return "";
   const name = r.business_name || "";
   const spec = r.recommended_rack || "Server Racks & Network Cabinets (6U–42U)";
@@ -2370,11 +2378,14 @@ function renderRacks() {
   const em = RACKS_LEADS.filter(r => (r.emails_list || []).length > 0).length;
   const ph = RACKS_LEADS.filter(r => r.phone).length;
 
+  const waMob = RACKS_LEADS.filter(isRackWhatsAppMobile).length;
+  const dmCnt = RACKS_LEADS.filter(r => r.decision_maker).length;
+
   document.getElementById("racksKpiGrid").innerHTML = [
-    { lbl: "Total Rack Prospects", val: total, sub: "Isolated from main leads", bg: "var(--blue-soft)", col: "var(--blue)" },
+    { lbl: "Total Rack Prospects", val: total, sub: "Isolated B2B dataset (Egypt)", bg: "var(--blue-soft)", col: "var(--blue)" },
     { lbl: "Tier 1 · Direct Buyers", val: t1, sub: "IT integrators, CCTV, Data Centers", bg: "var(--green-soft)", col: "var(--green)" },
-    { lbl: "Tier 2 · Enterprise", val: t2, sub: "Hospitals, Factories, Hotels, Schools", bg: "var(--indigo-soft)", col: "var(--indigo)" },
-    { lbl: "Reachable Contacts", val: ph, sub: `${em} with email · ${ph} with phone`, bg: "var(--orange-soft)", col: "var(--orange)" },
+    { lbl: "Tier 2 · Enterprise", val: t2, sub: `${dmCnt} enriched IT / Procurement execs`, bg: "var(--indigo-soft)", col: "var(--indigo)" },
+    { lbl: "Direct Outreach Channels", val: ph, sub: `${waMob} WhatsApp mobiles · ${em} emails`, bg: "var(--orange-soft)", col: "var(--orange)" },
   ].map(c => `
     <div class="kpi-card glass">
       <div class="kpi-head"><span class="kpi-label">${c.lbl}</span></div>
@@ -2404,11 +2415,12 @@ function renderRacks() {
   const filtered = RACKS_LEADS.filter(r => {
     if (racksFilter === "tier1" && !(r.rack_tier || "").includes("Tier 1")) return false;
     if (racksFilter === "tier2" && !(r.rack_tier || "").includes("Tier 2")) return false;
-    if (racksFilter === "tier3" && !(r.rack_tier || "").includes("Tier 3")) return false;
+    if (racksFilter === "whatsapp" && !isRackWhatsAppMobile(r)) return false;
     if (racksFilter === "email" && !(r.emails_list || []).length) return false;
+    if (racksFilter === "dm" && !r.decision_maker) return false;
     if (racksActiveSeg && r.rack_segment !== racksActiveSeg) return false;
     if (racksSearch) {
-      const hay = (r.business_name + " " + r.rack_segment + " " + r.recommended_rack + " " + r.rack_pitch + " " + r.phone + " " + r.emails + " " + r.address).toLowerCase();
+      const hay = (r.business_name + " " + r.rack_segment + " " + r.recommended_rack + " " + r.rack_pitch + " " + (r.decision_maker || "") + " " + r.phone + " " + r.emails + " " + r.address).toLowerCase();
       if (!hay.includes(racksSearch)) return false;
     }
     return true;
@@ -2440,13 +2452,21 @@ function renderRacks() {
         <div class="pill-row">
           <span class="tag tag-blue">Need ${r.rack_score || 75}%</span>
           <span class="tag ${tierCls}">${esc(r.rack_tier || 'Tier 2')}</span>
+          ${waUrl ? '<span class="tag tag-green">WhatsApp Ready</span>' : (r.phone ? '<span class="tag tag-gray">Landline</span>' : '')}
           ${emails.length ? '<span class="tag tag-indigo">Email</span>' : ''}
+          ${r.decision_maker ? '<span class="tag tag-purple">Exec Enriched</span>' : ''}
         </div>
 
         <div class="pitch-box">
           <span class="pitch-lbl">Recommended Spec · ${esc(r.recommended_rack || '18U–42U Rack')}</span>
           ${esc(r.rack_pitch || '')}
         </div>
+
+        ${r.decision_maker ? `
+        <div class="pitch-box" style="background:var(--indigo-soft); border-color:rgba(88,86,214,0.22); margin-top:-4px;">
+          <span class="pitch-lbl" style="color:var(--indigo);">Verified Decision-Maker</span>
+          ${esc(r.decision_maker).replace(/(https:\/\/www\.linkedin\.com\/in\/[^\s|]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--blue); font-weight:600;">LinkedIn ↗</a>')}
+        </div>` : ""}
 
         <div class="info-list">
           ${emails.length ? `<div class="info-row">${ICONS.mail}<span>${esc(emails.join(", "))}</span></div>` : ""}
@@ -2456,7 +2476,7 @@ function renderRacks() {
         </div>
 
         <div class="card-footer">
-          ${waUrl ? `<a class="act-pill act-pill-green" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp Pitch</a>` : ""}
+          ${waUrl ? `<a class="act-pill act-pill-green" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp Pitch</a>` : (r.phone ? `<a class="act-pill" href="tel:${esc(r.phone.replace(/\s+/g, ''))}">Call Landline</a>` : "")}
           ${emails.length ? `<button class="act-pill act-pill-blue" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
           ${r.phone ? `<button class="act-pill" onclick="copyText('${esc(r.phone)}', 'phone')">Copy Phone</button>` : ""}
           ${r.maps_link ? `<a class="act-pill" href="${esc(r.maps_link)}" target="_blank" rel="noopener">Maps ↗</a>` : ""}
