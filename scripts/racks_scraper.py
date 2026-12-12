@@ -89,7 +89,7 @@ RACK_SEGMENTS: list[dict[str, Any]] = [
         "tier": "Tier 2 · Enterprise",
         "base_score": 82,
         "recommended_rack": "27U–42U Dust-Protected Server Rack + Warehouse 9U–12U Wall Racks",
-        "keywords": ("factory", "manufacturing", "industrial", "logistics", "warehouse", "supply chain", "freight", "pharmaceutical", "مصنع", "صناعية", "لوجستيات", "شحن"),
+        "keywords": ("factory", "manufacturing", "industrial", "construction", "logistics", "warehouse", "supply chain", "freight", "pharmaceutical", "electric utility", "مصنع", "صناعية", "مقاولات", "لوجستيات", "شحن"),
         "terms_en": ["manufacturing company", "logistics and warehouse company"],
         "terms_ar": ["مصنع صناعي", "شركة شحن ولوجستيات"],
     },
@@ -138,18 +138,74 @@ RACK_EXPORT_COLUMNS = [
 ]
 
 
+EXCLUDED_RETAIL_CATEGORIES = {
+    "camera store",
+    "photo shop",
+    "photography studio",
+    "mobile phone shop",
+    "cell phone store",
+    "hostel",
+    "bed & breakfast",
+    "guest house",
+    "motel",
+    "cafe",
+    "coffee shop",
+    "restaurant",
+    "grocery store",
+}
+
+AGGREGATOR_EMAIL_DOMAINS = {
+    "cairostayfinder.com",
+    "booking.com",
+    "expedia.com",
+    "tripadvisor.com",
+    "agoda.com",
+    "yellowpages.com.eg",
+    "yellowpages.com",
+}
+
+
+def is_valid_rack_prospect(rec: dict[str, Any]) -> bool:
+    """Keep only reachable B2B prospects (must have phone or email, and not pure retail/hostel noise)."""
+    gcat = (rec.get("category") or "").strip().lower()
+    if gcat in EXCLUDED_RETAIL_CATEGORIES:
+        return False
+    has_phone = bool((rec.get("phone") or "").strip())
+    has_email = bool(rec.get("emails_list"))
+    return has_phone or has_email
+
+
+def clean_rack_emails(emails: list[str]) -> list[str]:
+    cleaned = []
+    for em in emails:
+        dom = em.split("@", 1)[1].lower() if "@" in em else ""
+        if dom and dom not in AGGREGATOR_EMAIL_DOMAINS:
+            cleaned.append(em)
+    return cleaned
+
+
 def classify_rack_prospect(rec: dict[str, Any]) -> dict[str, Any]:
     """Assign rack segment, buyer tier, 0-100 need score, recommended rack spec, and B2B pitch."""
-    blob = " ".join(
-        str(rec.get(k) or "")
-        for k in ("business_name", "category", "query", "address")
-    ).lower()
+    # Match on actual business name + Google category FIRST so query keywords don't misclassify
+    primary_blob = " ".join(str(rec.get(k) or "") for k in ("business_name", "category")).lower()
+    fallback_blob = str(rec.get("query") or "").lower()
 
     matched = None
-    for seg in RACK_SEGMENTS:
-        if any(kw in blob for kw in seg["keywords"]):
-            matched = seg
-            break
+    # Explicit priority: construction / industrial companies go to Enterprise (Tier 2), not IT Integrators
+    if any(k in primary_blob for k in ("construction", "factory", "manufacturer", "industrial", "sugar", "oil", "pipe", "utility")):
+        matched = next(s for s in RACK_SEGMENTS if s["id"] == "factories_logistics")
+
+    if matched is None:
+        for seg in RACK_SEGMENTS:
+            if any(kw in primary_blob for kw in seg["keywords"]):
+                matched = seg
+                break
+
+    if matched is None:
+        for seg in RACK_SEGMENTS:
+            if any(kw in fallback_blob for kw in seg["keywords"]):
+                matched = seg
+                break
 
     if matched is None:
         matched = RACK_SEGMENTS[-1]  # Software & Corporate default
@@ -221,11 +277,15 @@ def merge_racks(
             key_to_idx.setdefault(k, idx)
 
     for r in existing:
-        r["emails_list"] = process_leads.extract_clean_emails(
-            r.get("emails_list") if "emails_list" in r else r.get("emails")
+        r["emails_list"] = clean_rack_emails(
+            process_leads.extract_clean_emails(
+                r.get("emails_list") if "emails_list" in r else r.get("emails")
+            )
         )
         r["emails"] = ", ".join(r["emails_list"])
         r["phone_norm"] = process_leads.normalize_phone(r.get("phone"))
+        if not is_valid_rack_prospect(r):
+            continue
         classify_rack_prospect(r)
         register(r)
 
@@ -234,11 +294,15 @@ def merge_racks(
     for r in incoming:
         if not r.get("business_name"):
             continue
-        r["emails_list"] = process_leads.extract_clean_emails(
-            r.get("emails_list") if "emails_list" in r else r.get("emails")
+        r["emails_list"] = clean_rack_emails(
+            process_leads.extract_clean_emails(
+                r.get("emails_list") if "emails_list" in r else r.get("emails")
+            )
         )
         r["emails"] = ", ".join(r["emails_list"])
         r["phone_norm"] = process_leads.normalize_phone(r.get("phone"))
+        if not is_valid_rack_prospect(r):
+            continue
         classify_rack_prospect(r)
 
         match_idx = None
