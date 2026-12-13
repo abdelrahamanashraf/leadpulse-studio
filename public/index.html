@@ -700,12 +700,45 @@
           <div class="section-title" style="font-size:1.22rem;">Server Racks &amp; Network Cabinets Prospects</div>
           <span class="tag tag-indigo">Isolated Dataset</span>
         </div>
-        <div class="section-sub" style="margin-top:4px;">B2B companies that need or have high potential need for 6U–42U server racks, network cabinets &amp; PDUs — kept 100% separate from your main leads.</div>
+        <div class="section-sub" style="margin-top:4px;">B2B companies targeted for your <strong>9U Network &amp; Server Rack (Made in Italy · 46 × 45 × 60 cm · 300 Units Clearance)</strong> — kept 100% separate from your main leads.</div>
       </div>
       <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+        <a class="ios-btn" href="/9u-rack" target="_blank" rel="noopener">Live 9U Showcase ↗</a>
+        <a class="ios-btn" href="/racks/9U-Server-Rack-Catalog.pdf" download="9U-Server-Rack-Italian-Catalog.pdf">PDF Catalog ↓</a>
         <a class="ios-btn" id="btnRacksExcel" href="/api/racks/export/excel">Excel (.xlsx) ↓</a>
         <a class="ios-btn" id="btnRacksCsv" href="/api/racks/export/csv/all">CSV ↓</a>
         <button class="ios-btn ios-btn-blue" onclick="openRackScanSheet()">+ Scan Rack Leads</button>
+      </div>
+    </div>
+
+    <!-- Featured Product Being Sold: 9U Network & Server Rack (Made in Italy) -->
+    <div class="card-panel glass" style="margin-bottom:18px; display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:center;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="/racks/9u-rack-1.jpg" target="_blank" rel="noopener" title="Open Front & Lock View">
+          <img src="/racks/9u-rack-1.jpg" alt="9U Italian Server Rack Front" style="width:88px; height:72px; object-fit:cover; border-radius:12px; border:1px solid var(--border); display:block;" />
+        </a>
+        <a href="/racks/9u-rack-2.jpg" target="_blank" rel="noopener" title="Open Top Cable & Fan Cutout View">
+          <img src="/racks/9u-rack-2.jpg" alt="9U Italian Server Rack Side & Top" style="width:88px; height:72px; object-fit:cover; border-radius:12px; border:1px solid var(--border); display:block;" />
+        </a>
+        <a href="/racks/9u-rack-3.jpg" target="_blank" rel="noopener" title="Open Tempered Glass & Electrostatic Coating Detail">
+          <img src="/racks/9u-rack-3.jpg" alt="9U Italian Server Rack Detail" style="width:88px; height:72px; object-fit:cover; border-radius:12px; border:1px solid var(--border); display:block;" />
+        </a>
+      </div>
+      <div style="min-width:240px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+          <span style="font-weight:700; font-size:1.02rem;">Active Product Offer: Network &amp; Server Rack 9U — Made in Italy</span>
+          <span class="tag tag-green">300 Units Clearance</span>
+          <span class="tag tag-blue">46 × 45 × 60 cm</span>
+        </div>
+        <div style="font-size:0.83rem; color:var(--ink-2); line-height:1.5;">
+          Heavy-gauge Italian sheet steel · Tempered glass front door with security lock · Rust-resistant electrostatic powder coating · Ventilation slots &amp; pre-cut fan cutouts · Individually packed in heavy-duty carton · <span style="color:var(--ink-3);">Note: Cooling fan &amp; PDU not included.</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;">
+          <button class="act-pill act-pill-green" onclick="copyGenericRackPitch('en')">Copy EN Pitch + Catalog Link</button>
+          <button class="act-pill act-pill-green" onclick="copyGenericRackPitch('ar')">نسخ عرض الـ 9U بالعربي</button>
+          <a class="act-pill act-pill-blue" href="/9u-rack?lang=ar" target="_blank" rel="noopener">Arabic Showcase Page ↗</a>
+          <a class="act-pill" href="/racks/9U-Server-Rack-Catalog.pdf" download="9U-Server-Rack-Italian-Catalog.pdf">Download PDF</a>
+        </div>
       </div>
     </div>
 
@@ -745,6 +778,57 @@
     <div class="leads-grid" id="racksCardsGrid"></div>
   </section>
 </main>
+
+<!-- Isolated 9U Italian Server Rack WhatsApp & Email Outreach Modal -->
+<div class="sheet-backdrop" id="rackPitchSheet" onclick="if(event.target===this) closeRackPitchSheet()">
+  <div class="sheet" style="width:min(680px, 100%);">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="rackPitchCompanyTitle">Send 9U Italian Server Rack Offer</div>
+        <div style="font-size:0.81rem; color:var(--ink-3); margin-top:2px;" id="rackPitchCompanyMeta">Model Italy · 9U (46 × 45 × 60 cm) · 300 Units Clearance</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="ios-btn" id="rackModalLangToggle" onclick="toggleRackModalLang()">العربية / EN</button>
+        <button class="ios-btn ios-btn-icon" onclick="closeRackPitchSheet()" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div style="display:flex; gap:10px; align-items:center; padding:10px 12px; border-radius:14px; background:var(--surface-2, rgba(0,122,255,0.06)); border:1px solid var(--border); margin-bottom:12px; flex-wrap:wrap;">
+      <img src="/racks/9u-rack-1.jpg" alt="9U Rack" style="width:56px; height:46px; object-fit:cover; border-radius:9px;" />
+      <div style="flex:1; min-width:180px;">
+        <div style="font-size:0.82rem; font-weight:700;">Attached Live Showcase &amp; PDF Catalog</div>
+        <div style="font-size:0.76rem; color:var(--ink-3);">Includes all 3 HD photos, full Italian specs table &amp; downloadable PDF</div>
+      </div>
+      <a class="act-pill" href="/racks/9U-Server-Rack-Catalog.pdf" download="9U-Server-Rack-Italian-Catalog.pdf">PDF ↓</a>
+      <a class="act-pill" href="/racks/9u-rack-1.jpg" download="9U-Italian-Server-Rack-1.jpg">Photo 1 ↓</a>
+      <a class="act-pill" href="/racks/9u-rack-2.jpg" download="9U-Italian-Server-Rack-2.jpg">Photo 2 ↓</a>
+      <a class="act-pill" href="/racks/9u-rack-3.jpg" download="9U-Italian-Server-Rack-3.jpg">Photo 3 ↓</a>
+    </div>
+
+    <div style="font-size:0.78rem; font-weight:600; color:var(--ink-2); margin-bottom:5px;">Recipient Email</div>
+    <input class="ios-input" id="rackEmailTo" style="width:100%; margin-bottom:10px;" placeholder="recipient@company.com" />
+
+    <div style="font-size:0.78rem; font-weight:600; color:var(--ink-2); margin-bottom:5px;">Email Subject</div>
+    <input class="ios-input" id="rackEmailSubject" style="width:100%; margin-bottom:10px;" />
+
+    <div style="font-size:0.78rem; font-weight:600; color:var(--ink-2); margin-bottom:5px;">Message Body (WhatsApp &amp; Email — Editable)</div>
+    <textarea class="ios-input" id="rackEmailBody" rows="11" style="width:100%; font-family:inherit; line-height:1.5; resize:vertical; margin-bottom:14px;"></textarea>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="ios-btn ios-btn-blue" id="btnRackGmailSend" onclick="sendRackViaGmail()">Send in Gmail ↗</button>
+        <button class="ios-btn" id="btnRackMailtoSend" onclick="sendRackViaMailto()">Mail App ↗</button>
+        <button class="ios-btn" style="background:var(--green-soft); color:var(--green); border-color:transparent;" id="btnRackWaSend" onclick="sendRackViaWhatsAppModal()">WhatsApp ↗</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <button class="act-pill" onclick="copyText(document.getElementById('rackEmailSubject').value, 'subject')">Copy Subject</button>
+        <button class="act-pill act-pill-blue" onclick="copyText(document.getElementById('rackEmailBody').value, 'pitch')">Copy Message</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- Isolated Server Racks Scan Modal -->
 <div class="sheet-backdrop" id="rackScanSheet" onclick="if(event.target===this) closeRackScanSheet()">
@@ -2336,17 +2420,168 @@ function isRackWhatsAppMobile(r) {
   return /^(2010|2011|2012|2015|010|011|012|015)/.test(p);
 }
 
+function rackCatalogUrl(lang) {
+  const base = location.origin.includes("localhost") || location.origin.includes("127.0.0.1")
+    ? "https://leadpulse-studio.vercel.app"
+    : location.origin;
+  return lang === "ar" ? `${base}/9u-rack?lang=ar` : `${base}/9u-rack`;
+}
+
+function rackPdfDirectUrl() {
+  const base = location.origin.includes("localhost") || location.origin.includes("127.0.0.1")
+    ? "https://leadpulse-studio.vercel.app"
+    : location.origin;
+  return `${base}/racks/9U-Server-Rack-Catalog.pdf`;
+}
+
+function buildRack9UPitch(r, lang) {
+  const company = (r && r.business_name) ? r.business_name : (lang === "ar" ? "شركتكم الموقرة" : "your team");
+  let greetingEn = `Hi ${company} team,`;
+  let greetingAr = `أهلاً بفريق ${company}،`;
+  if (r && r.decision_maker) {
+    const firstExec = r.decision_maker.split("(")[0].trim();
+    if (firstExec && firstExec.length < 40) {
+      greetingEn = `Dear ${firstExec} (${company}),`;
+      greetingAr = `أهلاً أستاذ ${firstExec} (${company})،`;
+    }
+  }
+  const url = rackCatalogUrl(lang);
+  const pdfUrl = rackPdfDirectUrl();
+
+  if (lang === "ar") {
+    return {
+      subject: `عرض تصفية مخزون راك شبكات وسيرفر 9U صناعة إيطالي (46×45×60 سم) — أسعار خاصة للتجار والمشاريع`,
+      body: `${greetingAr}
+
+متاح لدينا تصفية مخزون فورية (إجمالي 300 قطعة) لـ راك شبكات وسيرفر 9U صناعة إيطالي أصلي (Model Italy) بالمواصفات التالية:
+• الموديل والسعة: Network & Server Rack 9U — Made in Italy
+• الأبعاد الخارجية: 46 × 45 × 60 سم
+• الخامة والباب: صاج إيطالي محمل عالي السماكة + باب أمامي زجاج مقوى بقفل أمان
+• التشطيب والتهوية: دهان إلكتروستاتيك مقاوم للصدأ + فتحات تهوية ومكان مجهز مسبقاً لتركيب مروحة تبريد
+• التغليف: كل راك مغلف منفرداً في كرتونة مقواة مخصصة للنقل والتخزين الآمن
+(ملاحظة: الراك غير شامل مروحة التبريد أو مشترك الكهرباء PDU)
+
+متاح أسعار خاصة للتجار وشركات الشبكات والمشاريع وخصومات كميات مضمونة بأقل سعر في مصر.
+
+معرض الصور والمواصفات الكاملة:
+${url}
+تحميل الكتالوج الرسمي (PDF):
+${pdfUrl}
+
+يرجى إفادتنا بالكمية التقديرية المطلوبة لنرسل لحضراتكم عرض سعر مخصص.`
+    };
+  }
+
+  return {
+    subject: `Bulk Clearance Offer: 9U Network & Server Rack — Made in Italy (46×45×60 cm | 300 Units Stock)`,
+    body: `${greetingEn}
+
+We have an immediate bulk clearance stock (300 units available) of Italian-manufactured 9U Network & Server Racks (Model Italy) at special dealer & project pricing:
+- Model & Capacity: Server Rack 9U — Made in Italy
+- External Dimensions: 46 × 45 × 60 cm
+- Construction: Heavy-gauge Italian sheet steel + tempered glass lockable front door
+- Finish & Cooling: Premium rust-resistant electrostatic powder coating + integrated ventilation slots & pre-cut fan mounting cutouts
+- Packaging: Individually packed in a heavy-duty dedicated carton for safe transit & storage
+(Package exclusion note: Cooling fan and power distribution unit / PDU are not included.)
+
+We offer special wholesale pricing for dealers/integrators and volume discounts guaranteed at the lowest price in Egypt.
+
+Photos & Full Technical Showcase:
+${url}
+Official PDF Product Catalog:
+${pdfUrl}
+
+Please let us know your estimated required quantity so we can send you a tailored bulk quote.`
+  };
+}
+
+function copyGenericRackPitch(lang) {
+  const p = buildRack9UPitch(null, lang);
+  copyText(p.body, lang === "ar" ? "Arabic 9U pitch" : "English 9U pitch");
+}
+
 function buildRackWhatsAppUrl(r) {
   if (!isRackWhatsAppMobile(r)) return "";
   let wa = r.phone_norm || (r.phone || "").replace(/\D/g, "");
   if (/^01[0125]/.test(wa)) wa = "2" + wa;
   if (!wa) return "";
-  const name = r.business_name || "";
-  const spec = r.recommended_rack || "Server Racks & Network Cabinets (6U–42U)";
-  const msg = racksPitchLang === "ar"
-    ? `أهلاً بفريق ${name}،\nبنورد راكات سيرفرات وكبائن شبكات (من 6U حتى 42U) بأسعار ممتازة للشركات والمشاريع مع توافر فوري للـ PDUs والـ Patch Panels.\nبخصوص طبيعة شغلكم بنرشح لكم (${spec}). هل ممكن نبعت لحضراتكم قائمة الأسعار والكتالوج؟`
-    : `Hi ${name} team,\nWe supply enterprise server racks & network cabinets (6U to 42U) along with PDUs, patch panels, and accessories with fast local stock and B2B pricing.\nBased on your setup (${spec}), would you like me to share our latest catalog & price list?`;
+  const msg = buildRack9UPitch(r, racksPitchLang).body;
   return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+}
+
+let activeRackModalLead = null;
+let activeRackModalLang = "en";
+
+function openRackPitchSheetByIdx(idx) {
+  const lead = (window._RACKS_FILTERED && window._RACKS_FILTERED[idx]) || null;
+  activeRackModalLead = lead;
+  activeRackModalLang = racksPitchLang || "en";
+  populateRackPitchModal();
+  document.getElementById("rackPitchSheet").classList.add("open");
+}
+
+function updateRackCrmByIdx(idx, status) {
+  const r = window._RACKS_FILTERED && window._RACKS_FILTERED[idx];
+  if (!r) return;
+  updateRackCrm(r.place_id || "", r.business_name || "", status);
+}
+
+function closeRackPitchSheet() {
+  document.getElementById("rackPitchSheet").classList.remove("open");
+}
+
+function toggleRackModalLang() {
+  activeRackModalLang = activeRackModalLang === "en" ? "ar" : "en";
+  populateRackPitchModal();
+}
+
+function populateRackPitchModal() {
+  const r = activeRackModalLead;
+  const p = buildRack9UPitch(r, activeRackModalLang);
+  document.getElementById("rackPitchCompanyTitle").textContent = r ? `9U Rack Offer → ${r.business_name}` : "Send 9U Italian Server Rack Offer";
+  document.getElementById("rackPitchCompanyMeta").textContent = r
+    ? `${r.rack_tier || "B2B"} · ${r.rack_segment || ""} · 9U Made in Italy (46×45×60 cm)`
+    : "Model Italy · 9U (46 × 45 × 60 cm) · 300 Units Clearance";
+  document.getElementById("rackEmailTo").value = (r && r.emails_list && r.emails_list.length) ? r.emails_list[0] : "";
+  document.getElementById("rackEmailSubject").value = p.subject;
+  document.getElementById("rackEmailBody").value = p.body;
+  document.getElementById("rackEmailBody").dir = activeRackModalLang === "ar" ? "rtl" : "ltr";
+  document.getElementById("rackEmailSubject").dir = activeRackModalLang === "ar" ? "rtl" : "ltr";
+  const waBtn = document.getElementById("btnRackWaSend");
+  waBtn.style.display = (r && isRackWhatsAppMobile(r)) ? "inline-flex" : "none";
+}
+
+function markActiveRackContacted() {
+  if (!activeRackModalLead) return;
+  if (!activeRackModalLead.crm_status || activeRackModalLead.crm_status === "New") {
+    updateRackCrm(activeRackModalLead.place_id || "", activeRackModalLead.business_name, "Contacted");
+  }
+}
+
+function sendRackViaGmail() {
+  const to = document.getElementById("rackEmailTo").value.trim();
+  const su = document.getElementById("rackEmailSubject").value.trim();
+  const body = document.getElementById("rackEmailBody").value;
+  const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}`;
+  window.open(url, "_blank", "noopener");
+  markActiveRackContacted();
+}
+
+function sendRackViaMailto() {
+  const to = document.getElementById("rackEmailTo").value.trim();
+  const su = document.getElementById("rackEmailSubject").value.trim();
+  const body = document.getElementById("rackEmailBody").value;
+  window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}`;
+  markActiveRackContacted();
+}
+
+function sendRackViaWhatsAppModal() {
+  if (!activeRackModalLead || !isRackWhatsAppMobile(activeRackModalLead)) return;
+  let wa = activeRackModalLead.phone_norm || (activeRackModalLead.phone || "").replace(/\D/g, "");
+  if (/^01[0125]/.test(wa)) wa = "2" + wa;
+  const body = document.getElementById("rackEmailBody").value;
+  window.open(`https://wa.me/${wa}?text=${encodeURIComponent(body)}`, "_blank", "noopener");
+  markActiveRackContacted();
 }
 
 async function updateRackCrm(placeId, businessName, status) {
@@ -2426,6 +2661,7 @@ function renderRacks() {
     return true;
   });
 
+  window._RACKS_FILTERED = filtered;
   const stages = ["New", "Contacted", "Replied", "Meeting", "Won", "Skipped"];
   const grid = document.getElementById("racksCardsGrid");
   if (!filtered.length) {
@@ -2444,7 +2680,7 @@ function renderRacks() {
             <div class="lead-title">${esc(r.business_name)}</div>
             <div class="lead-meta">${esc(r.rack_segment)} · ${r.rating ? r.rating + ' ★' : 'B2B'} (${r.review_count || 0})</div>
           </div>
-          <select class="crm-select crm-${esc(crm)}" onchange="updateRackCrm('${esc(r.place_id || '')}', '${esc(r.business_name)}', this.value)">
+          <select class="crm-select crm-${esc(crm)}" onchange="updateRackCrmByIdx(${idx}, this.value)">
             ${stages.map(s => `<option value="${s}" ${s === crm ? 'selected' : ''}>${s}</option>`).join("")}
           </select>
         </div>
@@ -2476,8 +2712,8 @@ function renderRacks() {
         </div>
 
         <div class="card-footer">
-          ${waUrl ? `<a class="act-pill act-pill-green" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp Pitch</a>` : (r.phone ? `<a class="act-pill" href="tel:${esc(r.phone.replace(/\s+/g, ''))}">Call Landline</a>` : "")}
-          ${emails.length ? `<button class="act-pill act-pill-blue" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
+          ${waUrl ? `<a class="act-pill act-pill-green" href="${esc(waUrl)}" target="_blank" rel="noopener" onclick="if('${esc(crm)}'==='New') updateRackCrmByIdx(${idx}, 'Contacted')">WhatsApp 9U Offer</a>` : (r.phone ? `<a class="act-pill" href="tel:${esc(r.phone.replace(/\s+/g, ''))}">Call Landline</a>` : "")}
+          ${emails.length ? `<button class="act-pill act-pill-blue" onclick="openRackPitchSheetByIdx(${idx})">Email 9U Offer</button>` : `<button class="act-pill" onclick="openRackPitchSheetByIdx(${idx})">9U Pitch &amp; Files</button>`}
           ${r.phone ? `<button class="act-pill" onclick="copyText('${esc(r.phone)}', 'phone')">Copy Phone</button>` : ""}
           ${r.maps_link ? `<a class="act-pill" href="${esc(r.maps_link)}" target="_blank" rel="noopener">Maps ↗</a>` : ""}
         </div>

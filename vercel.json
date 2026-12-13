@@ -1,8 +1,9 @@
 {
   "version": 2,
-  "buildCommand": "mkdir -p public/data && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/index.html -o public/index.html && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/leads.json -o public/data/leads.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/racks_leads.json -o public/data/racks_leads.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/public/data/categories.json -o public/data/categories.json && curl -fsSL https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main/docs/index.html -o public/visual-report.html",
+  "buildCommand": "mkdir -p public/data public/racks && B=https://raw.githubusercontent.com/abdelrahamanashraf/leadpulse-studio/main && for f in public/index.html public/9u-rack.html public/data/leads.json public/data/racks_leads.json public/data/categories.json public/racks/9u-rack-1.jpg public/racks/9u-rack-2.jpg public/racks/9u-rack-3.jpg public/racks/9U-Server-Rack-Catalog.pdf; do curl -fsSL $B/$f -o $f; done && curl -fsSL $B/docs/index.html -o public/visual-report.html",
   "outputDirectory": "public",
   "rewrites": [
+    { "source": "/9u-rack", "destination": "/9u-rack.html" },
     { "source": "/api/audit", "destination": "/api/audit.py" },
     { "source": "/api/export/:path*", "destination": "/api/export.py" },
     { "source": "/api/racks/export/:path*", "destination": "/api/racks_export.py" },

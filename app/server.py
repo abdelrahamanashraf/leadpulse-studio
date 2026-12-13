@@ -655,6 +655,17 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_file(STATIC_DIR / "index.html")
             return
 
+        if path in ("/9u-rack", "/9u-rack.html"):
+            self.send_file(BASE_DIR / "public" / "9u-rack.html")
+            return
+
+        if path.startswith("/racks/"):
+            rel_name = path.split("/racks/", 1)[1]
+            safe_path = (BASE_DIR / "public" / "racks" / rel_name).resolve()
+            if str(safe_path).startswith(str((BASE_DIR / "public" / "racks").resolve())) and safe_path.is_file():
+                self.send_file(safe_path)
+                return
+
         if path.startswith("/preview/"):
             slug = path.rstrip("/").rsplit("/", 1)[-1]
             lang = (qs.get("lang") or ["en"])[0]
