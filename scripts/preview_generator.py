@@ -374,7 +374,10 @@ def render_preview_html(rec: dict[str, Any], lang: str = "en") -> str:
 
 <div class="preview-bar">
   <span>{banner_txt}</span>
-  <a href="/preview/{slug}?lang={other_lang}">{other_lbl}</a>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <a href="https://jiryan.vercel.app/" target="_blank" rel="noopener">{"شركة جريان للبرمجيات (Jiryan)" if is_ar else "Jiryan Software"}</a>
+    <a href="/preview/{slug}?lang={other_lang}">{other_lbl}</a>
+  </div>
 </div>
 </body>
 </html>

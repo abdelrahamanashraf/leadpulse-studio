@@ -669,7 +669,7 @@ function renderCards() {{
         <div class="card-foot">
           ${{l.emails.length ? `<button class="mini-pill" onclick="copyText('${{esc(l.emails[0])}}', 'email')">Copy Email</button>` : ""}}
           ${{l.phone ? `<button class="mini-pill" onclick="copyText('${{esc(l.phone)}}', 'phone')">Copy Phone</button>` : ""}}
-          ${{wa ? `<a class="mini-pill mini-pill-green" href="https://wa.me/${{wa}}" target="_blank" rel="noopener">WhatsApp</a>` : ""}}
+          ${{wa ? `<a class="mini-pill mini-pill-green" href="https://wa.me/${{wa}}?text=${{encodeURIComponent('Hi ' + l.business_name + ' team, we are reaching out from Jiryan (Software & Web Development) — we came across your listing on Google Maps and would love to share a quick idea for your website & online bookings.\\n\\nOur software company profile: https://jiryan.vercel.app/')}}" target="_blank" rel="noopener">WhatsApp</a>` : ""}}
           ${{l.maps_link ? `<a class="mini-pill" href="${{esc(l.maps_link)}}" target="_blank" rel="noopener">Maps</a>` : ""}}
         </div>
       </article>

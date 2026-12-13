@@ -1918,8 +1918,10 @@ function buildTemplate(lead, lang, chan) {
   const previewLink = leadPreviewUrl(lead, lang, true);
   const needsDemo = wtype === "None" || wtype === "Social / Directory" || audit === "Broken / Unreachable";
 
+  const jiryanUrl = "https://jiryan.vercel.app/";
+
   if (lang === "ar") {
-    let hook = `شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + ")" : ""}.`;
+    let hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + ")" : ""}.`;
     let offer = "";
     if (wtype === "None") {
       offer = `لاحظنا إنه لسه مفيش موقع إلكتروني خاص بيكم على جوجل — فعملنا لكم نموذج موقع تفاعلي مبدئي ومجاني عشان تشوفوا شكله على الموبايل:\n${previewLink}`;
@@ -1930,30 +1932,41 @@ function buildTemplate(lead, lang, chan) {
     } else if (audit === "Needs Upgrade") {
       offer = `لاحظنا إن الموقع الحالي محتاج تحديث بسيط (${issues}) عشان يكون أسرع وأسهل في الحجز من الموبايل. نقدر نعملكم تطوير كامل يضاعف عدد الطلبات.`;
     } else {
-      offer = `إحنا شركة برمجيات بنساعد الشركات والمراكز تبني أنظمة حجز، مواقع، وتطبيقات تزود المبيعات وتنظم شغل العملاء.`;
+      offer = `إحنا شركة برمجيات متخصصة بنساعد الشركات والمراكز تبني أنظمة حجز، مواقع، وتطبيقات تزود المبيعات وتنظم شغل العملاء.`;
     }
-    const subj = `نموذج موقع مبدئي جاهز لـ ${name}`;
-    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\n${needsDemo ? "لو عجبكم الشكل نقدر نطلعه لايف على الدومين الخاص بيكم خلال أيام. إيه رأيكم؟" : "إيه أنسب وقت نتكلم فيه 5 دقايق؟"}`;
+    const jiryanRef = `بروفايل شركتنا وسابقة أعمالنا (Jiryan — شركة برمجيات وتطوير مواقع وتطبيقات):\n${jiryanUrl}`;
+    const subj = `نموذج موقع مبدئي جاهز لـ ${name} — شركة جريان للبرمجيات (Jiryan)`;
+    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\n${jiryanRef}\n\n${needsDemo ? "لو عجبكم الشكل نقدر نطلعه لايف على الدومين الخاص بيكم خلال أيام. إيه رأيكم؟" : "إيه أنسب وقت نتكلم فيه 5 دقايق؟"}`;
     return { subject: subj, body };
   }
 
   // English
-  let hook = `I came across ${name} on Google Maps${rating ? ` — love the ${rating} rating!` : "."}`;
+  let hook = `We're reaching out from Jiryan (Software & Web Development) — I came across ${name} on Google Maps${rating ? ` and loved the ${rating} rating!` : "."}`;
   let offer = "";
   if (wtype === "None") {
-    offer = `I noticed you don't have a website linked on Google yet, so I put together a quick live preview of what a mobile-first booking site for ${name} could look like:\n${previewLink}`;
+    offer = `I noticed you don't have a website linked on Google yet, so we put together a quick live preview of what a mobile-first booking site for ${name} could look like:\n${previewLink}`;
   } else if (wtype === "Social / Directory") {
-    offer = `I noticed your Google listing currently links to ${tech} instead of an owned website — so I built a quick live preview of a dedicated site for ${name}:\n${previewLink}`;
+    offer = `I noticed your Google listing currently links to ${tech} instead of an owned website — so we built a quick live preview of a dedicated site for ${name}:\n${previewLink}`;
   } else if (audit === "Broken / Unreachable") {
-    offer = `I tried visiting the website on your Google listing and it appears to be down right now — I put together a fast live preview of a fresh redesign for ${name}:\n${previewLink}`;
+    offer = `I tried visiting the website on your Google listing and it appears to be down right now — we put together a fast live preview of a fresh redesign for ${name}:\n${previewLink}`;
   } else if (audit === "Needs Upgrade") {
-    offer = `I ran a quick check on your website and spotted a couple of quick wins (${issues}) that could boost mobile conversions and bookings.`;
+    offer = `We ran a quick check on your website and spotted a couple of quick wins (${issues}) that could boost mobile conversions and bookings.`;
   } else {
     offer = `We help growing ${cat} teams build custom web portals, online booking flows, and lightweight CRM automations.`;
   }
-  const subj = needsDemo ? `Quick live website preview we built for ${name}` : `Quick idea for ${name}'s online bookings`;
-  const body = `Hi ${name} team,\n\n${hook}\n\n${offer}\n\n${needsDemo ? "Happy to customize this and launch it on your own domain this week—what do you think?" : "Would you be open to a quick 5-minute chat this week?"}`;
+  const jiryanRef = `Our software company profile & portfolio (Jiryan):\n${jiryanUrl}`;
+  const subj = needsDemo ? `Quick live website preview we built for ${name} — Jiryan Software` : `Quick idea for ${name}'s online bookings — Jiryan Software`;
+  const body = `Hi ${name} team,\n\n${hook}\n\n${offer}\n\n${jiryanRef}\n\n${needsDemo ? "Happy to customize this and launch it on your own domain this week—what do you think?" : "Would you be open to a quick 5-minute chat this week?"}`;
   return { subject: subj, body };
+}
+
+function buildDirectLeadWhatsAppUrl(lead) {
+  let wa = lead.phone_norm || (lead.phone || "").replace(/\D/g, "");
+  if (!wa) return "";
+  if (/^01[0125]/.test(wa)) wa = "2" + wa;
+  if (wa.startsWith("20") && !/^(2010|2011|2012|2015)/.test(wa)) return "";
+  const msg = buildTemplate(lead, outLang || "en", "whatsapp").body;
+  return `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
 }
 
 function openOutreachByKey(key) {
@@ -2140,7 +2153,8 @@ function renderDirectory() {
 
           <div class="card-footer">
             <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach &amp; Notes</button>
-            <a class="act-pill act-pill-green" href="${esc(leadPreviewUrl(l, 'en', false))}" target="_blank" rel="noopener">Demo Site ↗</a>
+            ${buildDirectLeadWhatsAppUrl(l) ? `<a class="act-pill act-pill-green" href="${esc(buildDirectLeadWhatsAppUrl(l))}" target="_blank" rel="noopener">WhatsApp ↗</a>` : ""}
+            <a class="act-pill" href="${esc(leadPreviewUrl(l, 'en', false))}" target="_blank" rel="noopener">Demo Site ↗</a>
             ${emails.length ? `<button class="act-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
             ${l.phone ? `<button class="act-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
             ${l.social_links?.instagram ? `<a class="act-pill" href="${esc(l.social_links.instagram)}" target="_blank" rel="noopener">IG ↗</a>` : ""}
