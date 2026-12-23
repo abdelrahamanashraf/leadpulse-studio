@@ -4,6 +4,8 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/9u-rack", "destination": "/9u-rack.html" },
+    { "source": "/api/cloud_sync", "destination": "/api/cloud_sync.js" },
+    { "source": "/api/track", "destination": "/api/cloud_sync.js" },
     { "source": "/api/audit", "destination": "/api/audit.py" },
     { "source": "/api/export/:path*", "destination": "/api/export.py" },
     { "source": "/api/racks/export/:path*", "destination": "/api/racks_export.py" },
@@ -12,6 +14,9 @@
   "functions": {
     "api/*.py": {
       "maxDuration": 30
+    },
+    "api/*.js": {
+      "maxDuration": 15
     }
   }
 }

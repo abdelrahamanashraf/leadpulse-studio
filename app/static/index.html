@@ -742,6 +742,14 @@
         <button class="seg-btn" data-val="12">12M</button>
       </div>
 
+      <button class="ios-btn" id="liveViewsBtn" onclick="openActivitySheet()" title="Cloud CRM Sync &amp; Live Link-Open Activity">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path>
+          <circle cx="12" cy="12" r="3"></circle>
+        </svg>
+        <span class="nav-btn-lbl">Live Views</span> <span id="liveViewsBadge" class="tag tag-green" style="padding:1px 7px; font-size:0.7rem;">0</span>
+      </button>
+
       <button class="ios-btn" onclick="openPowerQueue()" title="Rapid-fire outreach &amp; follow-up queue">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
@@ -876,6 +884,7 @@
         <button class="seg-btn" data-val="aggregator">Vezeeta / Fresha / Bio</button>
         <button class="seg-btn" data-val="broken">Dead Site Rescue</button>
         <button class="seg-btn" data-val="hot">All No-Site</button>
+        <button class="seg-btn" data-val="viewed">Viewed Demo</button>
         <button class="seg-btn" data-val="new">New &le; <span class="m-lbl">6</span>m</button>
         <button class="seg-btn" data-val="due">Due Today</button>
         <button class="seg-btn" data-val="email">Has Email</button>
@@ -989,6 +998,7 @@
         <button class="seg-btn" data-val="whatsapp">WhatsApp Ready</button>
         <button class="seg-btn" data-val="email">Has Email</button>
         <button class="seg-btn" data-val="dm">Decision-Makers</button>
+        <button class="seg-btn" data-val="viewed">Viewed 9U</button>
       </div>
       <div class="filter-right">
         <div class="segmented" id="racksPitchLangSeg" title="WhatsApp pitch language">
@@ -1026,6 +1036,37 @@
     <span>9U Racks</span>
   </button>
 </nav>
+
+<!-- Cloud CRM Sync & Live Link-Open Activity Modal -->
+<div class="sheet-backdrop" id="activitySheet" onclick="if(event.target===this) closeActivitySheet()">
+  <div class="sheet" style="width:min(680px, 100%);">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title">Cloud Sync &amp; Live Link Opens</div>
+        <div style="font-size:0.81rem; color:var(--ink-3); margin-top:2px;" id="cloudSyncSubtitle">Syncs CRM stages across your phone &amp; laptop and tracks who opens your links</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="ios-btn ios-btn-blue" onclick="syncFromCloud(true)">Sync Now</button>
+        <button class="ios-btn ios-btn-icon" onclick="closeActivitySheet()" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; margin-bottom:14px;" id="activityKpis">
+      <div class="pitch-box"><span class="pitch-lbl">Cloud Status</span><strong id="cloudStatusVal">Connecting…</strong></div>
+      <div class="pitch-box"><span class="pitch-lbl">Jiryan Demo Opens</span><strong id="cloudDemoViewsVal">0</strong></div>
+      <div class="pitch-box"><span class="pitch-lbl">9U Rack Opens</span><strong id="cloudRackViewsVal">0</strong></div>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <span style="font-size:0.82rem; font-weight:700; color:var(--ink-2);">Recent Prospect Activity</span>
+      <button class="act-pill" onclick="clearCloudEvents()">Clear Activity</button>
+    </div>
+
+    <div id="activityFeedList" style="display:flex; flex-direction:column; gap:8px; max-height:46vh; overflow-y:auto;"></div>
+  </div>
+</div>
 
 <!-- Isolated 9U Italian Server Rack WhatsApp & Email Outreach Modal -->
 <div class="sheet-backdrop" id="rackPitchSheet" onclick="if(event.target===this) closeRackPitchSheet()">
@@ -2120,7 +2161,10 @@ function leadPreviewSlug(lead) {
 
 function leadPreviewUrl(lead, lang, forExternal) {
   const slug = leadPreviewSlug(lead);
-  const q = lang === "ar" ? "?lang=ar" : "";
+  const params = [];
+  if (lang === "ar") params.push("lang=ar");
+  if (!forExternal) params.push("preview_admin=1");
+  const q = params.length ? `?${params.join("&")}` : "";
   if (forExternal) {
     return `https://leadpulse-studio.vercel.app/preview/${slug}${q}`;
   }
@@ -2268,7 +2312,9 @@ function refreshOutreachDraft() {
 
 async function persistCrmPatch(lead, patch) {
   Object.assign(lead, patch);
-  saveLocalCrmOverride(lead.place_id || lead.business_name, patch);
+  const key = lead.place_id || lead.business_name;
+  saveLocalCrmOverride(key, patch);
+  pushCrmToCloud("main", key, patch);
   if (engineMode !== "vercel" || remoteEngineUrl) {
     try {
       await fetch(`${apiBase()}/api/leads/crm`, {
@@ -2335,6 +2381,7 @@ function getFiltered() {
     if (activeFilter === "broken" && !isBroken) return false;
     if (activeFilter === "new" && !l.is_new_6m) return false;
     if (activeFilter === "hot" && !isNoSite) return false;
+    if (activeFilter === "viewed" && !getLeadViewInfo(l)) return false;
     if (activeFilter === "due" && !isDueToday(l)) return false;
     if (activeFilter === "email" && emails.length === 0) return false;
     if (activeCat && l.category_group !== activeCat) return false;
@@ -2408,6 +2455,7 @@ function renderDirectory() {
             ${typeof l.distance_km === "number" ? `<span class="tag tag-indigo">${l.distance_km} km away</span>` : ""}
             <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
             ${renderAuditBadge(l)}
+            ${renderLeadViewedTag(l)}
             ${emails.length ? `<span class="tag ${l.email_verified === 'Verified (MX)' ? 'tag-green' : 'tag-blue'}">${l.email_verified === 'Verified (MX)' ? 'MX Verified' : 'Email'}</span>` : ''}
             ${l.follow_up_date ? `<span class="tag ${isDueToday(l) ? 'tag-red' : 'tag-gray'}">${isDueToday(l) ? 'Due Today' : 'FU ' + esc(l.follow_up_date)}</span>` : ''}
           </div>
@@ -2723,11 +2771,28 @@ function isRackWhatsAppMobile(r) {
   return /^(2010|2011|2012|2015|010|011|012|015)/.test(p);
 }
 
-function rackCatalogUrl(lang) {
+function makeRackRefId(key) {
+  const s = String(key || "").trim();
+  if (!s) return "";
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return "r_" + (h >>> 0).toString(36);
+}
+
+function rackCatalogUrl(lang, r) {
   const base = location.origin.includes("localhost") || location.origin.includes("127.0.0.1")
     ? "https://leadpulse-studio.vercel.app"
     : location.origin;
-  return lang === "ar" ? `${base}/9u-rack?lang=ar` : `${base}/9u-rack`;
+  const params = [];
+  if (lang === "ar") params.push("lang=ar");
+  if (r) {
+    const ref = makeRackRefId(r.place_id || r.business_name);
+    if (ref) params.push(`ref=${ref}`);
+  }
+  return `${base}/9u-rack${params.length ? "?" + params.join("&") : ""}`;
 }
 
 function rackPdfDirectUrl() {
@@ -2748,7 +2813,7 @@ function buildRack9UPitch(r, lang) {
       greetingAr = `أهلاً أستاذ ${firstExec} (${company})،`;
     }
   }
-  const url = rackCatalogUrl(lang);
+  const url = rackCatalogUrl(lang, r);
   const pdfUrl = rackPdfDirectUrl();
 
   if (lang === "ar") {
@@ -2890,6 +2955,7 @@ function sendRackViaWhatsAppModal() {
 async function updateRackCrm(placeId, businessName, status) {
   const key = placeId || businessName;
   saveLocalRacksCrm(key, { crm_status: status });
+  pushCrmToCloud("racks", key, { crm_status: status });
   const match = RACKS_LEADS.find(r => (placeId && r.place_id === placeId) || r.business_name === businessName);
   if (match) match.crm_status = status;
   if (engineMode !== "vercel" || remoteEngineUrl) {
@@ -2956,6 +3022,7 @@ function renderRacks() {
     if (racksFilter === "whatsapp" && !isRackWhatsAppMobile(r)) return false;
     if (racksFilter === "email" && !(r.emails_list || []).length) return false;
     if (racksFilter === "dm" && !r.decision_maker) return false;
+    if (racksFilter === "viewed" && !getRackViewInfo(r)) return false;
     if (racksActiveSeg && r.rack_segment !== racksActiveSeg) return false;
     if (racksSearch) {
       const hay = (r.business_name + " " + r.rack_segment + " " + r.recommended_rack + " " + r.rack_pitch + " " + (r.decision_maker || "") + " " + r.phone + " " + r.emails + " " + r.address).toLowerCase();
@@ -2994,6 +3061,7 @@ function renderRacks() {
           ${waUrl ? '<span class="tag tag-green">WhatsApp Ready</span>' : (r.phone ? '<span class="tag tag-gray">Landline</span>' : '')}
           ${emails.length ? '<span class="tag tag-indigo">Email</span>' : ''}
           ${r.decision_maker ? '<span class="tag tag-purple">Exec Enriched</span>' : ''}
+          ${renderRackViewedTag(r)}
         </div>
 
         <div class="pitch-box">
@@ -3072,9 +3140,221 @@ document.getElementById("crmFilter").onchange = e => { activeCrm = e.target.valu
 document.getElementById("searchInput").oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); renderDirectory(); };
 document.getElementById("customQueries").oninput = renderScanSelectors;
 
+/* ================= CLOUD CRM SYNC & LIVE LINK VIEW TRACKER ================= */
+let CLOUD_STATE = { ok: false, crm_main: {}, crm_racks: {}, views_main: {}, views_racks: {}, events: [], updated_at: null };
+let hasUploadedInitialLocalCrm = false;
+
+function timeAgoLabel(iso) {
+  if (!iso) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return "just now";
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return `${Math.floor(diffSec / 86400)}d ago`;
+}
+
+function getLeadViewInfo(l) {
+  const k = l.place_id || l.business_name;
+  return (CLOUD_STATE.views_main && CLOUD_STATE.views_main[k]) || null;
+}
+
+function getRackViewInfo(r) {
+  const k = r.place_id || r.business_name;
+  return (CLOUD_STATE.views_racks && CLOUD_STATE.views_racks[k]) || null;
+}
+
+function renderLeadViewedTag(l) {
+  const v = getLeadViewInfo(l);
+  if (!v) return "";
+  const extra = v.cta_clicks ? " · CTA Clicked" : "";
+  return `<span class="tag tag-green">Viewed Demo ${v.count || 1}x${extra} · ${timeAgoLabel(v.last_at)}</span>`;
+}
+
+function renderRackViewedTag(r) {
+  const v = getRackViewInfo(r);
+  if (!v) return "";
+  const extra = v.pdf_clicks ? " · PDF" : "";
+  return `<span class="tag tag-green">Viewed 9U ${v.count || 1}x${extra} · ${timeAgoLabel(v.last_at)}</span>`;
+}
+
+async function pushCrmToCloud(scope, key, patch) {
+  if (!key) return;
+  try {
+    await fetch(`${apiBase()}/api/cloud_sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope, key, patch }),
+    });
+  } catch {}
+}
+
+function applyCloudCrmToMemory() {
+  if (CLOUD_STATE.crm_main && LEADS.length) {
+    const localMain = loadLocalCrmOverrides();
+    let changed = false;
+    for (const [k, v] of Object.entries(CLOUD_STATE.crm_main)) {
+      localMain[k] = Object.assign({}, localMain[k] || {}, v);
+      changed = true;
+    }
+    if (changed) localStorage.setItem("leadpulse_crm", JSON.stringify(localMain));
+    LEADS.forEach(l => {
+      const patch = CLOUD_STATE.crm_main[l.place_id || l.business_name];
+      if (patch) Object.assign(l, patch);
+    });
+  }
+  if (CLOUD_STATE.crm_racks && RACKS_LEADS.length) {
+    const localRacks = loadLocalRacksCrm();
+    let changed = false;
+    for (const [k, v] of Object.entries(CLOUD_STATE.crm_racks)) {
+      localRacks[k] = Object.assign({}, localRacks[k] || {}, v);
+      changed = true;
+    }
+    if (changed) localStorage.setItem("leadpulse_racks_crm", JSON.stringify(localRacks));
+    RACKS_LEADS.forEach(r => {
+      const patch = CLOUD_STATE.crm_racks[r.place_id || r.business_name];
+      if (patch) Object.assign(r, patch);
+    });
+  }
+}
+
+function updateLiveViewsUi() {
+  const evs = CLOUD_STATE.events || [];
+  const demoCount = Object.keys(CLOUD_STATE.views_main || {}).length;
+  const rackCount = Object.keys(CLOUD_STATE.views_racks || {}).length;
+  const badge = document.getElementById("liveViewsBadge");
+  if (badge) badge.textContent = String(demoCount + rackCount);
+  const st = document.getElementById("cloudStatusVal");
+  if (st) st.textContent = CLOUD_STATE.ok ? "Synced Live" : "Local Only";
+  const dv = document.getElementById("cloudDemoViewsVal");
+  if (dv) dv.textContent = `${demoCount} leads`;
+  const rv = document.getElementById("cloudRackViewsVal");
+  if (rv) rv.textContent = `${rackCount} companies`;
+
+  const feed = document.getElementById("activityFeedList");
+  if (!feed) return;
+  if (!evs.length) {
+    feed.innerHTML = '<div style="padding:26px 14px; text-align:center; color:var(--ink-3); font-size:0.85rem;">No client link opens recorded yet. Send any WhatsApp or Email pitch with a Demo Site or 9U Showcase link—real client opens will appear here automatically.</div>';
+    return;
+  }
+  const actionLabels = {
+    demo_view: "Opened Jiryan Demo Site",
+    demo_cta_click: "Clicked WhatsApp CTA on Demo Site",
+    rack_view: "Opened 9U Italian Rack Showcase",
+    rack_pdf_download: "Downloaded 9U Rack PDF Catalog",
+  };
+  feed.innerHTML = evs.slice(0, 60).map(ev => {
+    const lbl = actionLabels[ev.action] || ev.action;
+    const isRack = ev.scope === "racks";
+    const pillCls = (ev.action === "rack_pdf_download" || ev.action === "demo_cta_click") ? "tag-green" : (isRack ? "tag-indigo" : "tag-blue");
+    const safeKey = esc(ev.key || ev.business_name || "");
+    const btnHtml = isRack
+      ? `<button class="act-pill act-pill-blue" onclick="jumpToViewedLead('racks','${safeKey}')">Open 9U Card</button>`
+      : `<button class="act-pill act-pill-blue" onclick="jumpToViewedLead('main','${safeKey}')">Open Lead</button>`;
+    return `
+      <div class="pitch-box" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <div style="min-width:0;">
+          <div style="font-weight:700; font-size:0.88rem;">${esc(ev.business_name || ev.key)}</div>
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px;">
+            <span class="tag ${pillCls}">${esc(lbl)}</span>
+            <span style="font-size:0.74rem; color:var(--ink-3);">${esc(ev.device || "Web")} · ${timeAgoLabel(ev.ts)}</span>
+          </div>
+        </div>
+        ${btnHtml}
+      </div>
+    `;
+  }).join("");
+}
+
+function jumpToViewedLead(scope, key) {
+  closeActivitySheet();
+  if (scope === "racks") {
+    switchMobileTab("racks");
+    const r = RACKS_LEADS.find(x => (x.place_id || x.business_name) === key || x.business_name === key);
+    if (r) {
+      racksSearch = (r.business_name || "").toLowerCase();
+      document.getElementById("racksSearchInput").value = r.business_name || "";
+      renderRacks();
+    }
+  } else {
+    switchMobileTab("directory");
+    const l = LEADS.find(x => (x.place_id || x.business_name) === key || x.business_name === key);
+    if (l) openOutreach(l);
+  }
+}
+
+async function syncFromCloud(showNotice) {
+  try {
+    const res = await fetch(`${apiBase()}/api/cloud_sync?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error("sync-failed");
+    const data = await res.json();
+    if (!data.ok) throw new Error("not-ok");
+    CLOUD_STATE = data;
+
+    // One-time migration: push any pre-existing localStorage CRM edits to cloud if cloud doesn't have them yet
+    if (!hasUploadedInitialLocalCrm) {
+      hasUploadedInitialLocalCrm = true;
+      const localMain = loadLocalCrmOverrides();
+      const localRacks = loadLocalRacksCrm();
+      const missingMain = {};
+      const missingRacks = {};
+      for (const [k, v] of Object.entries(localMain)) {
+        if (!CLOUD_STATE.crm_main[k]) missingMain[k] = v;
+      }
+      for (const [k, v] of Object.entries(localRacks)) {
+        if (!CLOUD_STATE.crm_racks[k]) missingRacks[k] = v;
+      }
+      if (Object.keys(missingMain).length || Object.keys(missingRacks).length) {
+        fetch(`${apiBase()}/api/cloud_sync`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "crm_bulk", crm_main: missingMain, crm_racks: missingRacks }),
+        }).catch(() => {});
+      }
+    }
+
+    applyCloudCrmToMemory();
+    updateLiveViewsUi();
+    updatePqBadge();
+    if (LEADS.length) renderDirectory();
+    if (RACKS_LEADS.length) renderRacks();
+    if (showNotice) showToast("Cloud CRM & Live Views synced");
+  } catch {
+    CLOUD_STATE.ok = false;
+    updateLiveViewsUi();
+  }
+}
+
+async function clearCloudEvents() {
+  try {
+    await fetch(`${apiBase()}/api/cloud_sync`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "clear_events" }),
+    });
+    CLOUD_STATE.events = [];
+    CLOUD_STATE.views_main = {};
+    CLOUD_STATE.views_racks = {};
+    updateLiveViewsUi();
+    if (LEADS.length) renderDirectory();
+    if (RACKS_LEADS.length) renderRacks();
+    showToast("Cleared activity log");
+  } catch {}
+}
+
+function openActivitySheet() {
+  updateLiveViewsUi();
+  document.getElementById("activitySheet").classList.add("open");
+  syncFromCloud(false);
+}
+function closeActivitySheet() {
+  document.getElementById("activitySheet").classList.remove("open");
+}
+
 updateExportLinks();
 loadCatalog();
-loadLeads();
+loadLeads().then(() => syncFromCloud(false));
+loadRacks().then(() => applyCloudCrmToMemory());
+setInterval(() => { if (!document.hidden) syncFromCloud(false); }, 45000);
 connectSSE();
 </script>
 </body>

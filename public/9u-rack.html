@@ -495,6 +495,27 @@
     }
 
     applyLang();
+
+    (function trackRackVisit() {
+      try {
+        const sp = new URLSearchParams(location.search);
+        if (sp.get("preview_admin") === "1") return;
+        const ref = (sp.get("ref") || "").trim();
+        if (!ref) return;
+        function sendTrack(action) {
+          const payload = JSON.stringify({ scope: "racks", ref, action, lang: curLang });
+          if (navigator.sendBeacon) {
+            navigator.sendBeacon("/api/track", new Blob([payload], { type: "application/json" }));
+          } else {
+            fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload, keepalive: true }).catch(() => {});
+          }
+        }
+        sendTrack("rack_view");
+        document.querySelectorAll('a[href*="9U-Server-Rack-Catalog.pdf"]').forEach(a => {
+          a.addEventListener("click", () => sendTrack("rack_pdf_download"));
+        });
+      } catch {}
+    })();
   </script>
 </body>
 </html>

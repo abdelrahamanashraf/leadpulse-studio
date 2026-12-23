@@ -170,6 +170,10 @@ def render_html(rec: dict[str, Any], lang: str = "en") -> str:
     other_lang, other_lbl = ("en", "English") if is_ar else ("ar", "العربية")
     banner_txt = f"نموذج موقع تفاعلي مبدئي لـ {name} — مصمم ليظهر بأفضل شكل على الموبايل" if is_ar else f"Interactive Website Preview for {name} — Mobile-first & booking-ready"
 
+    track_key = json.dumps(rec.get("place_id") or rec.get("business_name") or slug)
+    track_name = json.dumps(rec.get("business_name") or "Local Business")
+    track_script = f"""<script>(function(){{try{{var sp=new URLSearchParams(location.search);if(sp.get("preview_admin")==="1")return;var base={{scope:"main",key:{track_key},business_name:{track_name},lang:{json.dumps(lang)}}};function send(act){{var p=JSON.stringify(Object.assign({{}},base,{{action:act}}));if(navigator.sendBeacon){{navigator.sendBeacon("/api/track",new Blob([p],{{type:"application/json"}}));}}else{{fetch("/api/track",{{method:"POST",headers:{{"Content-Type":"application/json"}},body:p,keepalive:true}}).catch(function(){{}});}}}}send("demo_view");document.addEventListener("click",function(e){{var a=e.target&&e.target.closest?e.target.closest("a.btn-primary"):null;if(a)send("demo_cta_click");}});}}catch(e){{}}}})();</script>"""
+
     return f"""<!DOCTYPE html>
 <html lang="{lang}" dir="{dir_attr}">
 <head>
@@ -220,6 +224,7 @@ def render_html(rec: dict[str, Any], lang: str = "en") -> str:
 <section><div class="container"><h2>{"خدماتنا المميزة" if is_ar else "What We Offer"}</h2><div class="svc-grid">{services_html}</div></div></section>
 <section id="contact" style="padding-top:10px"><div class="container"><h2>{"تواصل معنا أو زرنا" if is_ar else "Visit or Contact Us"}</h2><div class="contact-grid"><div class="hero-card" style="display:flex;flex-direction:column;justify-content:space-between;gap:16px"><div><div class="hero-card-row"><div class="hero-card-lbl">{"العنوان" if is_ar else "Address"}</div><div>{address}</div></div>{f'<div class="hero-card-row"><div class="hero-card-lbl">{"الهاتف / واتساب" if is_ar else "Phone / WhatsApp"}</div><div><strong>{phone}</strong></div></div>' if phone else ''}</div><a class="btn btn-primary" href="{wa_href}" target="_blank" rel="noopener">{cta}</a></div><iframe class="map-frame" loading="lazy" allowfullscreen src="{map_embed}"></iframe></div></div></section>
 <div class="preview-bar"><span>{"نموذج مجاني من استوديو جريان (Jiryan) — نطلقهولك لايف مع إعلاناتك" if is_ar else "Custom preview by Jiryan Studio — Launch live with ads & care"}</span><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><a href="https://jiryan.vercel.app/{"ar" if is_ar else "en"}" target="_blank" rel="noopener">{"موقع جريان" if is_ar else "Jiryan Studio"}</a><a href="https://wa.me/201094422065" target="_blank" rel="noopener" style="color:#4ade80">{"واتساب 01094422065" if is_ar else "WhatsApp 01094422065"}</a><a href="/preview/{slug}?lang={other_lang}">{other_lbl}</a></div></div>
+{track_script}
 </body></html>"""
 
 

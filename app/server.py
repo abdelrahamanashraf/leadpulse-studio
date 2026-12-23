@@ -763,6 +763,19 @@ class AppHandler(BaseHTTPRequestHandler):
                 SCANNER.unsubscribe(q)
             return
 
+        if path == "/api/cloud_sync":
+            st_file = BASE_DIR / "data" / "cloud_state.json"
+            state = {"crm_main": {}, "crm_racks": {}, "views_main": {}, "views_racks": {}, "events": [], "updated_at": None}
+            if st_file.exists():
+                try:
+                    state.update(json.loads(st_file.read_text(encoding="utf-8")))
+                except Exception:
+                    pass
+            state["events"] = list(reversed(state.get("events") or []))
+            state["ok"] = True
+            self.send_json(state)
+            return
+
         if path == "/api/export/excel":
             months = max(1, min(24, int((qs.get("months") or ["6"])[0])))
             with MASTER_LOCK:
@@ -815,6 +828,54 @@ class AppHandler(BaseHTTPRequestHandler):
             body = json.loads(raw_body.decode("utf-8"))
         except json.JSONDecodeError:
             body = {}
+
+        if parsed.path in ("/api/cloud_sync", "/api/track"):
+            st_file = BASE_DIR / "data" / "cloud_state.json"
+            state = {"crm_main": {}, "crm_racks": {}, "views_main": {}, "views_racks": {}, "events": [], "updated_at": None}
+            if st_file.exists():
+                try:
+                    state.update(json.loads(st_file.read_text(encoding="utf-8")))
+                except Exception:
+                    pass
+            now_iso = datetime.now(timezone.utc).isoformat()
+            if parsed.path == "/api/track":
+                if body.get("preview_admin") in ("1", True):
+                    self.send_json({"ok": True, "skipped": "admin_preview"})
+                    return
+                scope = "racks" if body.get("scope") == "racks" else "main"
+                key = str(body.get("key") or body.get("ref") or "").strip()
+                bname = str(body.get("business_name") or key or "Prospect").strip()
+                action = str(body.get("action") or ("rack_view" if scope == "racks" else "demo_view"))
+                if key:
+                    bucket = state["views_racks"] if scope == "racks" else state["views_main"]
+                    cur = bucket.get(key) or {"count": 0, "pdf_clicks": 0, "cta_clicks": 0, "first_at": now_iso}
+                    if action == "rack_pdf_download":
+                        cur["pdf_clicks"] = int(cur.get("pdf_clicks") or 0) + 1
+                    elif action == "demo_cta_click":
+                        cur["cta_clicks"] = int(cur.get("cta_clicks") or 0) + 1
+                    else:
+                        cur["count"] = int(cur.get("count") or 0) + 1
+                    cur.update({"last_at": now_iso, "last_action": action, "business_name": bname, "last_device": "Local"})
+                    bucket[key] = cur
+                    state["events"].append({"ts": now_iso, "scope": scope, "key": key, "business_name": bname, "action": action, "device": "Local"})
+                    state["events"] = state["events"][-160:]
+            else:
+                if body.get("type") == "crm_bulk":
+                    state["crm_main"].update(body.get("crm_main") or {})
+                    state["crm_racks"].update(body.get("crm_racks") or {})
+                elif body.get("type") == "clear_events":
+                    state["events"], state["views_main"], state["views_racks"] = [], {}, {}
+                else:
+                    scope = "racks" if body.get("scope") == "racks" else "main"
+                    key = str(body.get("key") or body.get("place_id") or body.get("business_name") or "").strip()
+                    if key:
+                        tgt = state["crm_racks"] if scope == "racks" else state["crm_main"]
+                        tgt[key] = {**(tgt.get(key) or {}), **(body.get("patch") or {}), "updated_at": now_iso}
+            state["updated_at"] = now_iso
+            st_file.parent.mkdir(parents=True, exist_ok=True)
+            st_file.write_text(json.dumps(state, indent=2, ensure_ascii=False), encoding="utf-8")
+            self.send_json({"ok": True})
+            return
 
         if parsed.path == "/api/scan/start":
             ok, message = SCANNER.start_scan(body)

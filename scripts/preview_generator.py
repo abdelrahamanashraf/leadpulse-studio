@@ -9,6 +9,7 @@ live demo website link to include in WhatsApp & cold-email outreach.
 from __future__ import annotations
 
 import html
+import json
 import re
 import urllib.parse
 from typing import Any
@@ -379,6 +380,7 @@ def render_preview_html(rec: dict[str, Any], lang: str = "en") -> str:
     <a href="/preview/{slug}?lang={other_lang}">{other_lbl}</a>
   </div>
 </div>
+<script>(function(){{try{{var sp=new URLSearchParams(location.search);if(sp.get("preview_admin")==="1")return;var base={{scope:"main",key:{json.dumps(rec.get("place_id") or rec.get("business_name") or slug)},business_name:{json.dumps(rec.get("business_name") or "Local Business")},lang:{json.dumps(lang)}}};function send(act){{var p=JSON.stringify(Object.assign({{}},base,{{action:act}}));if(navigator.sendBeacon){{navigator.sendBeacon("/api/track",new Blob([p],{{type:"application/json"}}));}}else{{fetch("/api/track",{{method:"POST",headers:{{"Content-Type":"application/json"}},body:p,keepalive:true}}).catch(function(){{}});}}}}send("demo_view");document.addEventListener("click",function(e){{var a=e.target&&e.target.closest?e.target.closest("a.btn-primary"):null;if(a)send("demo_cta_click");}});}}catch(e){{}}}})();</script>
 </body>
 </html>
 """
