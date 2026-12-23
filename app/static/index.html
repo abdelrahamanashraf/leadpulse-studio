@@ -2,7 +2,10 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#eef2f7" />
 <title>LeadPulse — New Businesses &amp; Outreach Studio</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 <style>
@@ -299,7 +302,7 @@
   .filter-right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
   /* Lead Cards */
-  .leads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(345px, 1fr)); gap: 16px; }
+  .leads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
   .lead-card {
     border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 11px;
     transition: transform 0.35s var(--spring), background 0.25s ease, box-shadow 0.3s ease;
@@ -358,6 +361,7 @@
     font-family: var(--font); font-size: 0.77rem; font-weight: 600;
     padding: 6px 11px; border-radius: 999px; border: none;
     background: var(--seg-bg); color: var(--ink); text-decoration: none; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
     transition: background 0.18s ease, color 0.18s ease, transform 0.2s var(--spring);
   }
   .act-pill:hover { background: var(--blue-soft); color: var(--blue); }
@@ -476,9 +480,226 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
   .empty-state { grid-column: 1 / -1; text-align: center; padding: 56px 24px; border-radius: 24px; color: var(--ink-3); font-size: 0.92rem; }
-  @media (max-width: 900px) {
+  /* Mobile Floating iOS Bottom Tab Bar */
+  .mobile-tabbar {
+    display: none;
+  }
+
+  @media (max-width: 960px) {
     .navbar { flex-wrap: wrap; }
     .nav-center { order: 3; width: 100%; display: flex; justify-content: center; }
+  }
+
+  @media (max-width: 768px) {
+    .nav-wrap {
+      top: max(8px, env(safe-area-inset-top));
+      margin-top: 8px;
+      padding: 0 10px;
+    }
+    .navbar {
+      padding: 8px 11px;
+      border-radius: 18px;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    /* Move primary 4-section switcher to thumb-friendly iOS Bottom Tab Bar */
+    .nav-center { display: none !important; }
+    .brand { gap: 8px; min-width: 0; }
+    .app-icon { width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0; }
+    .brand-name { font-size: 0.96rem; }
+    .brand-meta { display: none; }
+    .nav-right { gap: 5px; flex-wrap: nowrap; margin-left: auto; }
+    #monthsSeg, .hide-mobile-btn { display: none !important; }
+    .nav-btn-lbl { display: none; }
+    .navbar .ios-btn { padding: 7px 10px; font-size: 0.78rem; min-height: 34px; }
+    .navbar .ios-btn-icon { width: 34px; height: 34px; padding: 0; }
+
+    .main {
+      margin-top: 12px;
+      padding: 0 10px calc(98px + env(safe-area-inset-bottom));
+    }
+    .scan-pill-wrap { padding: 0 10px; margin-top: 10px; }
+
+    /* Compact 2x2 KPI Grid above the fold */
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      padding: 14px 14px;
+      border-radius: 18px;
+    }
+    .kpi-head { margin-bottom: 6px; }
+    .kpi-label { font-size: 0.74rem; line-height: 1.25; }
+    .kpi-icon { width: 26px; height: 26px; border-radius: 8px; }
+    .kpi-value { font-size: 1.58rem; }
+    .kpi-sub { font-size: 0.7rem; margin-top: 4px; line-height: 1.3; }
+
+    .card-panel { padding: 16px 15px; border-radius: 20px; }
+    .section-head { flex-wrap: wrap; margin-bottom: 12px; }
+
+    /* Momentum Horizontal Scroll on Segmented Filter Bars (zero overflow) */
+    .filter-bar {
+      padding: 10px;
+      border-radius: 18px;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .filter-bar > .segmented {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .filter-bar > .segmented::-webkit-scrollbar { display: none; }
+    .filter-right {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .filter-right .search-wrap {
+      grid-column: 1 / -1;
+      width: 100%;
+      order: -1;
+    }
+    .filter-right .ios-input.with-icon,
+    .filter-right .ios-select,
+    .filter-right .ios-btn {
+      width: 100%;
+      justify-content: center;
+    }
+    .filter-right #layoutSeg,
+    .filter-right #racksPitchLangSeg {
+      grid-column: 1 / -1;
+      justify-self: stretch;
+      display: flex;
+    }
+    .filter-right #layoutSeg .seg-btn,
+    .filter-right #racksPitchLangSeg .seg-btn { flex: 1; text-align: center; }
+
+    /* Prevent iOS Safari auto-zoom on form focus (requires >=16px) */
+    .ios-input, .ios-select, .ios-textarea {
+      font-size: 16px !important;
+    }
+    .seg-btn { padding: 7px 12px; font-size: 0.8rem; }
+
+    /* Cards & Touch Targets */
+    .leads-grid { grid-template-columns: 1fr; gap: 12px; }
+    .lead-card { padding: 16px 15px; border-radius: 20px; gap: 10px; }
+    .lead-card:hover { transform: none; }
+    .card-footer { gap: 7px; }
+    .act-pill { min-height: 36px; padding: 7px 12px; font-size: 0.79rem; }
+    .card-footer .act-pill-green,
+    .card-footer .act-pill-blue {
+      flex: 1 1 auto;
+    }
+
+    /* 9U Server Rack Banner Mobile Stack */
+    .rack-offer-banner {
+      grid-template-columns: 1fr !important;
+      gap: 12px !important;
+    }
+    .rack-offer-photos {
+      display: grid !important;
+      grid-template-columns: repeat(3, 1fr) !important;
+      gap: 8px !important;
+      width: 100%;
+    }
+    .rack-offer-photos img {
+      width: 100% !important;
+      height: 78px !important;
+    }
+    .racks-header-actions {
+      width: 100%;
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px !important;
+    }
+    .racks-header-actions .ios-btn {
+      justify-content: center;
+      font-size: 0.79rem;
+      padding: 9px 10px;
+    }
+    .racks-header-actions .ios-btn-blue {
+      grid-column: 1 / -1;
+    }
+
+    /* Street Map Mobile Sizing */
+    #leafletMap, .fallback-map { height: 360px; border-radius: 16px; }
+    .popover-menu { right: -6px; width: min(260px, calc(100vw - 24px)); }
+
+    /* Native iOS Slide-Up Bottom Sheets */
+    .sheet-backdrop {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .sheet {
+      width: 100% !important;
+      max-height: 91dvh;
+      border-radius: 24px 24px 0 0;
+      padding: 14px 16px calc(22px + env(safe-area-inset-bottom));
+      transform: translateY(100%);
+    }
+    .sheet::before {
+      content: "";
+      display: block;
+      width: 38px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: var(--ink-3);
+      opacity: 0.35;
+      margin: 0 auto 12px;
+    }
+    .sheet-backdrop.open .sheet {
+      transform: translateY(0);
+    }
+    .sheet-title { font-size: 1.08rem; }
+
+    /* Floating iOS Frosted-Glass Bottom Tab Bar */
+    .mobile-tabbar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: max(8px, env(safe-area-inset-bottom));
+      z-index: 95;
+      padding: 6px;
+      border-radius: 22px;
+      background: var(--glass-strong);
+      backdrop-filter: blur(32px) saturate(200%);
+      -webkit-backdrop-filter: blur(32px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255,255,255,0.45);
+      gap: 4px;
+    }
+    .mob-tab {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-3);
+      font-family: var(--font);
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 6px 4px;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.18s var(--spring);
+    }
+    .mob-tab:active { transform: scale(0.94); }
+    .mob-tab.active {
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+    .mob-tab svg { width: 19px; height: 19px; }
   }
 </style>
 </head>
@@ -523,15 +744,15 @@
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
         </svg>
-        Power Queue <span id="pqBadge" class="tag tag-blue" style="padding:1px 7px; font-size:0.7rem;">0</span>
+        <span class="nav-btn-lbl">Power Queue</span> <span id="pqBadge" class="tag tag-blue" style="padding:1px 7px; font-size:0.7rem;">0</span>
       </button>
 
-      <button class="ios-btn" onclick="runAudit()" title="Check SSL, speed, mobile &amp; broken websites">
+      <button class="ios-btn hide-mobile-btn" onclick="runAudit()" title="Check SSL, speed, mobile &amp; broken websites">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
           <path d="m9 12 2 2 4-4"></path>
         </svg>
-        Audit Sites
+        <span class="nav-btn-lbl">Audit Sites</span>
       </button>
 
       <div class="popover-anchor">
@@ -539,7 +760,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path>
           </svg>
-          Export
+          <span class="nav-btn-lbl">Export</span>
         </button>
         <div class="popover-menu" id="exportMenu">
           <div class="menu-section">Visual Report</div>
@@ -551,10 +772,12 @@
           <a class="menu-item" id="linkCsvNew" href="/api/export/csv/new?months=6"><span>New Businesses CSV</span><span>↓</span></a>
           <a class="menu-item" id="linkCsvEmail" href="/api/export/csv/email?months=6"><span>Has Email CSV</span><span>↓</span></a>
           <a class="menu-item" id="linkCsvPhone" href="/api/export/csv/phone?months=6"><span>Phone Only CSV</span><span>↓</span></a>
+          <div class="menu-divider"></div>
+          <button class="menu-item" onclick="runAudit()"><span>Run Website Audit</span><span>⚡</span></button>
         </div>
       </div>
 
-      <button class="ios-btn ios-btn-icon" onclick="openShowcase()" title="Presentation Showcase">
+      <button class="ios-btn ios-btn-icon hide-mobile-btn" onclick="openShowcase()" title="Presentation Showcase">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
       </button>
 
@@ -566,7 +789,7 @@
 
       <button class="ios-btn ios-btn-blue" onclick="openScanSheet()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>
-        New Scan
+        <span class="nav-btn-lbl">New</span> Scan
       </button>
     </div>
   </nav>
@@ -702,7 +925,7 @@
         </div>
         <div class="section-sub" style="margin-top:4px;">B2B companies targeted for your <strong>9U Network &amp; Server Rack (Made in Italy · 46 × 45 × 60 cm · 300 Units Clearance)</strong> — kept 100% separate from your main leads.</div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+      <div class="racks-header-actions" style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
         <a class="ios-btn" href="/9u-rack" target="_blank" rel="noopener">Live 9U Showcase ↗</a>
         <a class="ios-btn" href="/racks/9U-Server-Rack-Catalog.pdf" download="9U-Server-Rack-Italian-Catalog.pdf">PDF Catalog ↓</a>
         <a class="ios-btn" id="btnRacksExcel" href="/api/racks/export/excel">Excel (.xlsx) ↓</a>
@@ -712,8 +935,8 @@
     </div>
 
     <!-- Featured Product Being Sold: 9U Network & Server Rack (Made in Italy) -->
-    <div class="card-panel glass" style="margin-bottom:18px; display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:center;">
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div class="card-panel glass rack-offer-banner" style="margin-bottom:18px; display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:center;">
+      <div class="rack-offer-photos" style="display:flex; gap:8px; flex-wrap:wrap;">
         <a href="/racks/9u-rack-1.jpg" target="_blank" rel="noopener" title="Open Front & Lock View">
           <img src="/racks/9u-rack-1.jpg" alt="9U Italian Server Rack Front" style="width:88px; height:72px; object-fit:cover; border-radius:12px; border:1px solid var(--border); display:block;" />
         </a>
@@ -778,6 +1001,26 @@
     <div class="leads-grid" id="racksCardsGrid"></div>
   </section>
 </main>
+
+<!-- Floating iOS Frosted-Glass Bottom Tab Bar (Mobile <= 768px) -->
+<nav class="mobile-tabbar" id="mobileTabBar" aria-label="Primary sections">
+  <button class="mob-tab active" data-tab="overview" onclick="switchMobileTab('overview')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+    <span>Overview</span>
+  </button>
+  <button class="mob-tab" data-tab="directory" onclick="switchMobileTab('directory')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+    <span>Directory</span>
+  </button>
+  <button class="mob-tab" data-tab="map" onclick="switchMobileTab('map')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon><line x1="9" y1="3" x2="9" y2="18"></line><line x1="15" y1="6" x2="15" y2="21"></line></svg>
+    <span>Map</span>
+  </button>
+  <button class="mob-tab" data-tab="racks" onclick="switchMobileTab('racks')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="6" rx="1.5"></rect><rect x="2" y="12" width="20" height="6" rx="1.5"></rect><path d="M6 6h.01M6 15h.01"></path></svg>
+    <span>9U Racks</span>
+  </button>
+</nav>
 
 <!-- Isolated 9U Italian Server Rack WhatsApp & Email Outreach Modal -->
 <div class="sheet-backdrop" id="rackPitchSheet" onclick="if(event.target===this) closeRackPitchSheet()">
@@ -1263,6 +1506,7 @@ function setupSegmented(id, onChange) {
       btns.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       positionThumb(btn);
+      try { btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch {}
       onChange(btn.dataset.val);
     };
   });
@@ -2371,8 +2615,21 @@ function renderSc() {
 }
 
 /* Init Segmented Controls */
+function syncMobileTabBar(val) {
+  document.querySelectorAll("#mobileTabBar .mob-tab").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === val);
+  });
+}
+
+function switchMobileTab(val) {
+  const targetBtn = document.querySelector(`#mainViewSeg .seg-btn[data-val="${val}"]`);
+  if (targetBtn) targetBtn.click();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 setupSegmented("mainViewSeg", val => {
   currentView = val;
+  syncMobileTabBar(val);
   document.getElementById("overviewSection").style.display = val === "overview" ? "" : "none";
   document.getElementById("mapSection").style.display = val === "map" ? "" : "none";
   document.getElementById("directorySection").style.display = (val === "overview" || val === "directory") ? "" : "none";
