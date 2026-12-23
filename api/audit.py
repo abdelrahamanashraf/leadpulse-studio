@@ -23,7 +23,8 @@ SOCIAL_DOMAINS = {
     "linktr.ee": "Linktree", "beacons.ai": "Beacons", "yellowpages.com.eg": "YellowPages",
     "wa.me": "WhatsApp Link", "tiktok.com": "TikTok", "linkedin.com": "LinkedIn",
     "foodics.online": "Foodics Menu", "talabat.com": "Talabat", "elmenus.com": "elmenus",
-    "vezeeta.com": "Vezeeta", "business.site": "Google Business Site",
+    "vezeeta.com": "Vezeeta", "fresha.com": "Fresha", "bio.site": "Bio.site", "taplink.cc": "Taplink",
+    "business.site": "Google Business Site",
 }
 VIEWPORT_RE = re.compile(r'<meta[^>]+name=["\']viewport["\']', re.IGNORECASE)
 WHATSAPP_RE = re.compile(r"wa\.me/|api\.whatsapp\.com|whatsapp", re.IGNORECASE)

@@ -158,8 +158,10 @@
 
   .segmented {
     position: relative; display: inline-flex; padding: 3px; border-radius: 999px;
-    background: var(--seg-bg); user-select: none;
+    background: var(--seg-bg); user-select: none; max-width: 100%;
+    overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
   }
+  .segmented::-webkit-scrollbar { display: none; }
   .seg-thumb {
     position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 999px;
     background: var(--seg-thumb);
@@ -870,8 +872,11 @@
       <div class="segmented" id="filterSeg">
         <div class="seg-thumb"></div>
         <button class="seg-btn active" data-val="all">All</button>
+        <button class="seg-btn" data-val="highrev">High-Rev · No Site</button>
+        <button class="seg-btn" data-val="aggregator">Vezeeta / Fresha / Bio</button>
+        <button class="seg-btn" data-val="broken">Dead Site Rescue</button>
+        <button class="seg-btn" data-val="hot">All No-Site</button>
         <button class="seg-btn" data-val="new">New &le; <span class="m-lbl">6</span>m</button>
-        <button class="seg-btn" data-val="hot">Hot Pitch</button>
         <button class="seg-btn" data-val="due">Due Today</button>
         <button class="seg-btn" data-val="email">Has Email</button>
       </div>
@@ -2163,16 +2168,24 @@ function buildTemplate(lead, lang, chan) {
   const needsDemo = wtype === "None" || wtype === "Social / Directory" || audit === "Broken / Unreachable";
 
   const jiryanUrl = "https://jiryan.vercel.app/";
+  const sig = lead.no_website_signal || "";
+  const revs = lead.review_count || 0;
 
   if (lang === "ar") {
-    let hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + ")" : ""}.`;
+    let hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + (revs ? " · " + revs + " تقييم" : "") + ")" : ""}.`;
     let offer = "";
-    if (wtype === "None") {
+    if (sig === "Aggregator Trapped") {
+      offer = `لاحظنا إن الرابط الحالي بيوجه العملاء على (${tech}) وده بياخد عمولة مستمرة على الحجوزات/الطلبات — فعملنا لكم نموذج موقع حجز وطلب مباشر خاص باسم ${name} بدون أي عمولات:\n${previewLink}`;
+    } else if (sig === "Link-in-Bio Only") {
+      offer = `لاحظنا إنكم بتستخدموا (${tech}) حالياً بدل موقع رسمي متكامل — فحولنا البراند لنموذج موقع احترافي سريع للحجز المباشر من الموبايل:\n${previewLink}`;
+    } else if (sig === "High-Revenue · No Site" || (wtype === "None" && revs >= 50)) {
+      offer = `رغم إن عندكم ما شاء الله ${revs}+ تقييم ممتاز على جوجل، لاحظنا عدم وجود موقع إلكتروني رسمي يمثل حجم ${name} — فصممنا لكم نموذج موقع تفاعلي مبدئي جاهز:\n${previewLink}`;
+    } else if (audit === "Broken / Unreachable" || sig === "Dead Website Rescue") {
+      offer = `لاحظنا إن الموقع المسجل على جوجل حالياً مش بيفتح مع العملاء — فجهزنا لكم نموذج مبدئي بديل وسريع لشكل الموقع الجديد عشان ما تضيعش زيارات جوجل:\n${previewLink}`;
+    } else if (wtype === "None") {
       offer = `لاحظنا إنه لسه مفيش موقع إلكتروني خاص بيكم على جوجل — فعملنا لكم نموذج موقع تفاعلي مبدئي ومجاني عشان تشوفوا شكله على الموبايل:\n${previewLink}`;
     } else if (wtype === "Social / Directory") {
       offer = `لاحظنا إن الرابط الموجود حالياً هو (${tech}) بس ومفيش موقع خاص باسم البراند — فعملنا لكم نموذج موقع احترافي مبدئي لـ ${name}:\n${previewLink}`;
-    } else if (audit === "Broken / Unreachable") {
-      offer = `لاحظنا إن الموقع المسجل على جوجل حالياً مش بيفتح مع العملاء — جهزنا لكم نموذج مبدئي سريع لشكل الموقع الجديد:\n${previewLink}`;
     } else if (audit === "Needs Upgrade") {
       offer = `لاحظنا إن الموقع الحالي محتاج تحديث بسيط (${issues}) عشان يكون أسرع وأسهل في الحجز من الموبايل. نقدر نعملكم تطوير كامل يضاعف عدد الطلبات.`;
     } else {
@@ -2185,14 +2198,20 @@ function buildTemplate(lead, lang, chan) {
   }
 
   // English
-  let hook = `We're reaching out from Jiryan (Software & Web Development) — I came across ${name} on Google Maps${rating ? ` and loved the ${rating} rating!` : "."}`;
+  let hook = `We're reaching out from Jiryan (Software & Web Development) — we came across ${name} on Google Maps${rating ? ` and loved the ${rating}${revs ? ` (${revs} reviews)` : ""} reputation!` : "."}`;
   let offer = "";
-  if (wtype === "None") {
-    offer = `I noticed you don't have a website linked on Google yet, so we put together a quick live preview of what a mobile-first booking site for ${name} could look like:\n${previewLink}`;
+  if (sig === "Aggregator Trapped") {
+    offer = `We noticed your Google listing currently sends clients to ${tech} where platform commissions cut into repeat bookings — so we built a direct, zero-commission booking website preview for ${name}:\n${previewLink}`;
+  } else if (sig === "Link-in-Bio Only") {
+    offer = `We saw you're currently using ${tech} as a link-in-bio hub — so we turned ${name} into a full mobile-first booking website preview:\n${previewLink}`;
+  } else if (sig === "High-Revenue · No Site" || (wtype === "None" && revs >= 50)) {
+    offer = `Even with ${revs}+ customer reviews on Google, ${name} doesn't have an official website linked yet — so we built a custom flagship preview tailored to your brand:\n${previewLink}`;
+  } else if (audit === "Broken / Unreachable" || sig === "Dead Website Rescue") {
+    offer = `We noticed the website linked on your Google Maps listing is currently down/unreachable — so we built a fast live replacement preview ready to launch on your domain:\n${previewLink}`;
+  } else if (wtype === "None") {
+    offer = `We noticed you don't have a website linked on Google yet, so we put together a quick live preview of what a mobile-first booking site for ${name} could look like:\n${previewLink}`;
   } else if (wtype === "Social / Directory") {
-    offer = `I noticed your Google listing currently links to ${tech} instead of an owned website — so we built a quick live preview of a dedicated site for ${name}:\n${previewLink}`;
-  } else if (audit === "Broken / Unreachable") {
-    offer = `I tried visiting the website on your Google listing and it appears to be down right now — we put together a fast live preview of a fresh redesign for ${name}:\n${previewLink}`;
+    offer = `We noticed your Google listing currently links to ${tech} instead of an owned website — so we built a quick live preview of a dedicated site for ${name}:\n${previewLink}`;
   } else if (audit === "Needs Upgrade") {
     offer = `We ran a quick check on your website and spotted a couple of quick wins (${issues}) that could boost mobile conversions and bookings.`;
   } else {
@@ -2305,16 +2324,24 @@ function copyOutreach() {
 function getFiltered() {
   const list = LEADS.filter(l => {
     const emails = l.emails_list || [];
-    const isHot = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable" || l.website_audit_status === "Needs Upgrade";
+    const sig = l.no_website_signal || "";
+    const isNoSite = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable";
+    const isHighRevNoSite = sig === "High-Revenue · No Site" || sig === "Prime Plaza · No Site" || (l.website_type !== "Website" && (l.review_count || 0) >= 50);
+    const isAggOrBio = sig === "Aggregator Trapped" || sig === "Link-in-Bio Only";
+    const isBroken = l.website_audit_status === "Broken / Unreachable" || sig === "Dead Website Rescue";
+
+    if (activeFilter === "highrev" && !isHighRevNoSite) return false;
+    if (activeFilter === "aggregator" && !isAggOrBio) return false;
+    if (activeFilter === "broken" && !isBroken) return false;
     if (activeFilter === "new" && !l.is_new_6m) return false;
-    if (activeFilter === "hot" && !isHot) return false;
+    if (activeFilter === "hot" && !isNoSite) return false;
     if (activeFilter === "due" && !isDueToday(l)) return false;
     if (activeFilter === "email" && emails.length === 0) return false;
     if (activeCat && l.category_group !== activeCat) return false;
     if (activeCrm && (l.crm_status || "New") !== activeCrm) return false;
     if (filterWithinRadius && nearbyPin && (typeof l.distance_km !== "number" || l.distance_km > nearbyRadiusKm)) return false;
     if (searchTerm) {
-      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + l.phone + " " + l.emails + " " + l.address + " " + (l.pitch_angle || "") + " " + (l.notes || "")).toLowerCase();
+      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + sig + " " + l.phone + " " + l.emails + " " + l.address + " " + (l.pitch_angle || "") + " " + (l.notes || "")).toLowerCase();
       if (!hay.includes(searchTerm)) return false;
     }
     return true;
@@ -2333,9 +2360,14 @@ function getFiltered() {
 }
 
 function renderAuditBadge(l) {
+  const sig = l.no_website_signal || "";
+  if (sig === "Aggregator Trapped") return `<span class="tag tag-red">${esc(l.website_tech || "Aggregator")} Trap</span>`;
+  if (sig === "Link-in-Bio Only") return `<span class="tag tag-indigo">${esc(l.website_tech || "Linktree")} Bio Only</span>`;
+  if (sig === "Dead Website Rescue" || l.website_audit_status === "Broken / Unreachable") return '<span class="tag tag-red">Dead Site Rescue</span>';
+  if (sig === "High-Revenue · No Site") return `<span class="tag tag-orange">${l.review_count || 50}+ Rev · No Site</span>`;
+  if (sig === "Prime Plaza · No Site") return '<span class="tag tag-orange">Prime Plaza · No Site</span>';
   if (l.website_type === "None") return '<span class="tag tag-orange">No Website</span>';
   if (l.website_type === "Social / Directory") return `<span class="tag tag-red">${esc(l.website_tech || "Social")} Only</span>`;
-  if (l.website_audit_status === "Broken / Unreachable") return '<span class="tag tag-red">Broken Site</span>';
   if (l.website_audit_status === "Needs Upgrade") return '<span class="tag tag-indigo">Needs Upgrade</span>';
   if (l.website_audit_status === "Healthy") return `<span class="tag tag-gray">${esc(l.website_tech || "Healthy Site")}</span>`;
   return "";

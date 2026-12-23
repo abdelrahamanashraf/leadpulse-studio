@@ -42,6 +42,9 @@ SOCIAL_DIRECTORY_DOMAINS: dict[str, str] = {
     "talabat.com": "Talabat",
     "elmenus.com": "elmenus",
     "vezeeta.com": "Vezeeta",
+    "fresha.com": "Fresha",
+    "bio.site": "Bio.site",
+    "carrd.co": "Carrd",
     "booking.com": "Booking.com",
     "airbnb.com": "Airbnb",
     "business.site": "Google Business Site",
@@ -193,11 +196,60 @@ def detect_tech_stack(html: str, headers: dict[str, str]) -> str:
     return "Custom Web"
 
 
+AGGREGATOR_PLATFORMS = {"Vezeeta", "Fresha", "elmenus", "Talabat", "Foodics Menu", "YellowPages", "Booking.com", "Airbnb"}
+LINK_IN_BIO_PLATFORMS = {"Linktree", "Beacons", "Bio.link", "Taplink", "Bio.site", "Carrd"}
+PRIME_PLAZAS = (
+    ("medical park", "Medical Park"),
+    ("cairo medical center", "CMC New Cairo"),
+    ("cmc", "CMC New Cairo"),
+    ("arkan", "Arkan Plaza"),
+    ("park st", "Park St."),
+    ("capital business park", "Capital Business Park"),
+    ("trivium", "Trivium Square"),
+    ("o1 mall", "O1 Mall"),
+    ("point 90", "Point 90"),
+    ("ozone", "Ozone Medical Mall"),
+    ("waterway", "Waterway"),
+)
+
+
+def detect_prime_plaza(rec: dict[str, Any]) -> str:
+    blob = f"{rec.get('address') or ''} {rec.get('query') or ''} {rec.get('business_name') or ''}".lower()
+    for needle, label in PRIME_PLAZAS:
+        if needle in blob:
+            return label
+    return ""
+
+
+def compute_no_website_signal(rec: dict[str, Any]) -> str:
+    wtype = rec.get("website_type", "None")
+    audit_status = rec.get("website_audit_status", "Not Audited")
+    tech = rec.get("website_tech", "") or rec.get("aggregator_platform", "")
+    reviews = rec.get("review_count", 0)
+    reviews = reviews if isinstance(reviews, int) else 0
+
+    if audit_status == "Broken / Unreachable":
+        return "Dead Website Rescue"
+    if wtype == "Website":
+        return ""
+    if tech in AGGREGATOR_PLATFORMS:
+        return "Aggregator Trapped"
+    if tech in LINK_IN_BIO_PLATFORMS:
+        return "Link-in-Bio Only"
+    if reviews >= 50:
+        return "High-Revenue · No Site"
+    if detect_prime_plaza(rec):
+        return "Prime Plaza · No Site"
+    if wtype == "Social / Directory":
+        return "Social / WhatsApp Only"
+    return "No Website"
+
+
 def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
     wtype = rec.get("website_type", "None")
     audit_status = rec.get("website_audit_status", "Not Audited")
     issues: list[str] = rec.get("website_issues") or []
-    tech = rec.get("website_tech", "")
+    tech = rec.get("website_tech", "") or rec.get("aggregator_platform", "")
     is_new = bool(rec.get("is_new_6m", False))
     reviews = rec.get("review_count", 0)
     reviews = reviews if isinstance(reviews, int) else 0
@@ -205,6 +257,8 @@ def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
     cat = rec.get("category") or rec.get("category_group") or "business"
     has_phone = bool(rec.get("phone"))
     has_email = bool(rec.get("emails_list"))
+    signal = compute_no_website_signal(rec)
+    plaza = detect_prime_plaza(rec)
 
     score = 35
     if is_new:
@@ -212,28 +266,42 @@ def compute_pitch_and_score(rec: dict[str, Any]) -> tuple[int, str]:
     if has_phone or has_email:
         score += 10
     if reviews >= 50:
-        score += 10
+        score += 12
     elif reviews >= 10:
         score += 5
 
-    if wtype == "None":
+    if signal == "Aggregator Trapped":
+        score += 34
+        platform = tech or "booking directory"
+        pitch = f"Paying commissions on {platform} with no owned website — pitch direct commission-free booking/ordering portal"
+    elif signal == "Link-in-Bio Only":
+        score += 33
+        platform = tech or "Linktree"
+        pitch = f"Using {platform} link-in-bio instead of a real website — ready to upgrade to a full branded site"
+    elif signal == "Dead Website Rescue":
+        score += 33
+        pitch = "Listed website on Google Maps is dead/broken — urgent website recovery & redesign opportunity"
+    elif signal == "High-Revenue · No Site":
+        score += 34
+        pitch = f"High-revenue {cat.lower()} ({rating}★, {reviews} reviews) with no website — proven budget for flagship website & booking system"
+    elif signal == "Prime Plaza · No Site":
         score += 32
+        pitch = f"Prime {plaza} tenant ({cat.lower()}) with no owned website — high-budget web & booking prospect"
+    elif wtype == "None":
+        score += 30
         if is_new:
             pitch = f"Newly opened {cat.lower()} with no website — ideal launch website & booking build"
-        elif reviews >= 40:
+        elif reviews >= 30:
             pitch = f"Established {cat.lower()} ({rating}★, {reviews} reviews) with no website — high-ROI flagship site"
         else:
             pitch = "No website listed — strong prospect for a modern website & lead-capture funnel"
     elif wtype == "Social / Directory":
-        score += 28
+        score += 29
         platform = tech or "social page"
         if is_new:
             pitch = f"New business relying on {platform} only — needs an owned website to convert Google traffic"
         else:
-            pitch = f"Using {platform} instead of a real website ({reviews} reviews) — ready to upgrade to an owned domain"
-    elif audit_status == "Broken / Unreachable":
-        score += 30
-        pitch = "Listed website is unreachable/broken — urgent redesign & recovery opportunity"
+            pitch = f"Using {platform} only ({reviews} reviews) — ready to upgrade to an owned domain & booking site"
     elif issues:
         score += min(24, 9 * len(issues))
         top_issues = " & ".join(issues[:2])
@@ -284,6 +352,7 @@ def classify_record_offline(rec: dict[str, Any]) -> dict[str, Any]:
         rec.setdefault("email_verified", "Unverified")
 
     score, pitch = compute_pitch_and_score(rec)
+    rec["no_website_signal"] = compute_no_website_signal(rec)
     rec["opportunity_score"] = score
     rec["pitch_angle"] = pitch
     return rec
@@ -467,6 +536,7 @@ def audit_leads_batch(
         else:
             rec["email_verified"] = "No Email"
         score, pitch = compute_pitch_and_score(rec)
+        rec["no_website_signal"] = compute_no_website_signal(rec)
         rec["opportunity_score"] = score
         rec["pitch_angle"] = pitch
 
