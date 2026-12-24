@@ -912,6 +912,11 @@
       <div class="segmented" id="filterSeg">
         <div class="seg-thumb"></div>
         <button class="seg-btn active" data-val="all">All</button>
+        <button class="seg-btn" data-val="review_pain">Review Pain</button>
+        <button class="seg-btn" data-val="founders">Founders</button>
+        <button class="seg-btn" data-val="agencies">Agency Partners</button>
+        <button class="seg-btn" data-val="hiring_salla">Hiring / Salla</button>
+        <button class="seg-btn" data-val="slow_landing">Slow Landing</button>
         <button class="seg-btn" data-val="highrev">High-Rev · No Site</button>
         <button class="seg-btn" data-val="aggregator">Vezeeta / Fresha / Bio</button>
         <button class="seg-btn" data-val="broken">Dead Site Rescue</button>
@@ -2349,6 +2354,11 @@ function buildTemplate(lead, lang, chan, touchStage) {
 
   const jiryanUrl = "https://jiryan.vercel.app/";
   const sig = lead.no_website_signal || "";
+  const intent = lead.intent_signal || "";
+  const founderRaw = lead.founder_contact || "";
+  const founderName = founderRaw ? founderRaw.split("(")[0].trim() : "";
+  const hiringRole = lead.hiring_role || "";
+  const painCnt = lead.review_pain_count || 0;
   const revs = lead.review_count || 0;
   const touch = Number(touchStage || 1);
 
@@ -2361,7 +2371,7 @@ function buildTemplate(lead, lang, chan, touchStage) {
     }
     return {
       subject: `Quick follow-up: live preview for ${name} — Jiryan Software`,
-      body: `Hi ${name} team,\n\nQuick follow-up from Jiryan — did you get a chance to open the mobile-first preview we built for ${name}?\n${previewLink}\n\nOur software company profile & portfolio:\n${jiryanUrl}\n\nHappy to tweak the layout or share a quick fixed-price proposal whenever you have 2 minutes.`
+      body: `Hi ${founderName || (name + " team")},\n\nQuick follow-up from Jiryan — did you get a chance to open the mobile-first preview we built for ${name}?\n${previewLink}\n\nOur software company profile & portfolio:\n${jiryanUrl}\n\nHappy to tweak the layout or share a quick fixed-price proposal whenever you have 2 minutes.`
     };
   }
 
@@ -2374,14 +2384,44 @@ function buildTemplate(lead, lang, chan, touchStage) {
     }
     return {
       subject: `Closing the loop for ${name} — Jiryan Software`,
-      body: `Hi ${name} team,\n\nLast quick note from Jiryan so we don't crowd your inbox. We have 2 build slots opening this week for 7–10 day launches if you'd like to take ${name}'s preview live on your own domain:\n${previewLink}\n\nCompany profile: ${jiryanUrl}\n\nWishing you continued growth either way!`
+      body: `Hi ${founderName || (name + " team")},\n\nLast quick note from Jiryan so we don't crowd your inbox. We have 2 build slots opening this week for 7–10 day launches if you'd like to take ${name}'s preview live on your own domain:\n${previewLink}\n\nCompany profile: ${jiryanUrl}\n\nWishing you continued growth either way!`
     };
   }
 
   if (lang === "ar") {
     let hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + (revs ? " · " + revs + " تقييم" : "") + ")" : ""}.`;
     let offer = "";
-    if (sig === "Aggregator Trapped") {
+    let subj = `نموذج موقع مبدئي جاهز لـ ${name} — شركة جريان للبرمجيات (Jiryan)`;
+    let cta = needsDemo ? "لو عجبكم الشكل نقدر نطلعه لايف على الدومين الخاص بيكم خلال أيام. إيه رأيكم؟" : "إيه أنسب وقت نتكلم فيه 5 دقايق؟";
+
+    if (intent === "Agency Partner (White-Label)") {
+      hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — بنتواصل مع وكالات التسويق المتميزة زي ${name} لتكوين شراكة تقنية (White-Label Development Partner).`;
+      offer = `كتير من عملاء الإعلانات بيخسروا جزء كبير من ميزانية الحملات بسبب بطء صفحات الهبوط أو عدم وجود موقع/نظام حجز جاهز. نقدر نكون ذراع التطوير الخاص بيكم لبناء Landing Pages سريعة جداً، مواقع، ومتاجر مخصصة لعملائكم بأسعار شراكة وتسليم في 5–7 أيام.`;
+      subj = `شراكة تطوير تقني (White-Label) لعملاء ${name} — شركة جريان للبرمجيات (Jiryan)`;
+      cta = `لو مهتمين نشتغل مع بعض على أول مشروع تجريبي لعميل عندكم، إيه أنسب وقت لمكالمة سريعة 5 دقايق؟`;
+    } else if (intent === "Review Pain · Booking") {
+      hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — شفنا الإقبال الكبير على ${name} على جوجل (${revs || 50}+ تقييم)، ولاحظنا إن في ${painCnt || "عدة"} تقييمات عملاء بتشتكي من صعوبة الحجز أو الانتظار والتنسيق على التليفون.`;
+      offer = `عشان نحل المشكلة دي ونريح فريق الاستقبال، جهزنا لكم نموذج مبدئي لنظام حجز مباشر 24/7 مربوط بتذكير واتساب تلقائي للمواعيد:\n${previewLink}`;
+      subj = `حل عملي لمشكلة الحجوزات والانتظار في ${name} — شركة جريان (Jiryan)`;
+      cta = `لو حابب نجرب النظام ده على مواعيد ${name} ونشيل ضغط التليفونات عن الاستقبال، إيه أنسب وقت نتكلم فيه؟`;
+    } else if (intent === "Growing Startup (2024+)") {
+      hook = `أهلاً ${founderName ? "أ/ " + founderName : "بحضرتك"} — معاك فريق شركة جريان للبرمجيات (Jiryan). متابعين نمو ${name} ومعجبين جداً باللي بتبنوه.`;
+      offer = `إحنا شركة برمجيات متخصصة في مساعدة الشركات الناشئة والنامية تبني منصات ويب، لوحات تحكم (Dashboards)، وتطبيقات موبايل بسرعة وجودة عالية بدون تكلفة توظيف فريق داخلي كامل.`;
+      subj = `شريك تطوير تقني لنمو ${name} — شركة جريان للبرمجيات (Jiryan)`;
+      cta = `لو عندكم أي ميزة، لوحة تحكم، أو تطوير تقني مخططين ليه الربع ده، يسعدنا نساعدكم — متاح مكالمة سريعة الأسبوع ده؟`;
+    } else if (intent === "Hiring · Ops Pain") {
+      hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — لاحظنا إن ${name} بتوظف حالياً في فريق الاستقبال/تنسيق الحجوزات${hiringRole ? " (" + hiringRole + ")" : ""}.`;
+      offer = `قبل ما تزودوا تكلفة التوظيف، نقدر نبنيلكم نظام حجز إلكتروني مباشر + أتمتة ردود وتذكير واتساب بيشيل أكتر من 70% من ضغط المكالمات والمواعيد يومياً — وده نموذج مبدئي:\n${previewLink}`;
+      subj = `تقليل ضغط الاستقبال والحجوزات في ${name} بالأتمتة — شركة جريان (Jiryan)`;
+      cta = `تحب نعرضلكم تجربة عملية في 5 دقايق إزاي النظام بيوفر وقت فريق الاستقبال؟`;
+    } else if (intent === "Salla / Zid Store") {
+      hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — شفنا متجر ${name} على سلة وعجبنا جداً تنوع المنتجات.`;
+      offer = `نساعد متاجر سلة وزد الناجحة في رفع معدل التحويل (Conversion Rate) من خلال تصميم واجهات مخصصة أسرع، ربط أتمتة واتساب لمتابعة السلات المتروكة والطلبات، أو إطلاق تطبيق موبايل خاص بالمتجر.`;
+      subj = `رفع مبيعات وتحويلات متجر ${name} — شركة جريان للبرمجيات (Jiryan)`;
+      cta = `لو مهتمين نراجع المتجر مجاناً ونبعتلكم 3 تحسينات عملية ترفع المبيعات، بلغني بس!`;
+    } else if (intent === "Slow / Bad Ad Landing") {
+      offer = `لاحظنا إن الموقع الحالي لـ ${name} بيعاني من مشاكل سرعة/عرض على الموبايل (${issues || "بطء تحميل"}) وده بيضيع جزء كبير من زوار جوجل والإعلانات. نقدر نحدثه ونخليه يفتح في أقل من ثانية ويضاعف الحجوزات.`;
+    } else if (sig === "Aggregator Trapped") {
       offer = `لاحظنا إن الرابط الحالي بيوجه العملاء على (${tech}) وده بياخد عمولة مستمرة على الحجوزات/الطلبات — فعملنا لكم نموذج موقع حجز وطلب مباشر خاص باسم ${name} بدون أي عمولات:\n${previewLink}`;
     } else if (sig === "Link-in-Bio Only") {
       offer = `لاحظنا إنكم بتستخدموا (${tech}) حالياً بدل موقع رسمي متكامل — فحولنا البراند لنموذج موقع احترافي سريع للحجز المباشر من الموبايل:\n${previewLink}`;
@@ -2399,15 +2439,44 @@ function buildTemplate(lead, lang, chan, touchStage) {
       offer = `إحنا شركة برمجيات متخصصة بنساعد الشركات والمراكز تبني أنظمة حجز، مواقع، وتطبيقات تزود المبيعات وتنظم شغل العملاء.`;
     }
     const jiryanRef = `بروفايل شركتنا وسابقة أعمالنا (Jiryan — شركة برمجيات وتطوير مواقع وتطبيقات):\n${jiryanUrl}`;
-    const subj = `نموذج موقع مبدئي جاهز لـ ${name} — شركة جريان للبرمجيات (Jiryan)`;
-    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\n${jiryanRef}\n\n${needsDemo ? "لو عجبكم الشكل نقدر نطلعه لايف على الدومين الخاص بيكم خلال أيام. إيه رأيكم؟" : "إيه أنسب وقت نتكلم فيه 5 دقايق؟"}`;
+    const body = `أهلاً بحضرتك،\n\n${hook}\n\n${offer}\n\n${jiryanRef}\n\n${cta}`;
     return { subject: subj, body };
   }
 
   // English
   let hook = `We're reaching out from Jiryan (Software & Web Development) — we came across ${name} on Google Maps${rating ? ` and loved the ${rating}${revs ? ` (${revs} reviews)` : ""} reputation!` : "."}`;
   let offer = "";
-  if (sig === "Aggregator Trapped") {
+  let subj = needsDemo ? `Quick live website preview we built for ${name} — Jiryan Software` : `Quick idea for ${name}'s online bookings — Jiryan Software`;
+  let cta = needsDemo ? "Happy to customize this and launch it on your own domain this week—what do you think?" : "Would you be open to a quick 5-minute chat this week?";
+
+  if (intent === "Agency Partner (White-Label)") {
+    hook = `We're reaching out from Jiryan Software — we partner white-label with growth & performance agencies like ${name}.`;
+    offer = `Many ad clients lose ROAS because of slow landing pages or missing booking portals. We act as your dedicated engineering arm for high-converting landing pages, custom web apps, and client portals delivered in 5–7 days at agency partner rates.`;
+    subj = `White-label web & landing page dev partner for ${name} — Jiryan Software`;
+    cta = `Open to a quick 5-minute intro so we can support your next client build?`;
+  } else if (intent === "Review Pain · Booking") {
+    hook = `We came across ${name} on Google (${revs || 50}+ reviews) and noticed ${painCnt || "several"} recent patient/client reviews mentioning booking friction, phone delays, or wait-time coordination.`;
+    offer = `We put together a live 24/7 direct booking + WhatsApp reminder portal preview tailored for ${name} so patients can book in 20 seconds without overwhelming your reception desk:\n${previewLink}`;
+    subj = `Fixing ${name}'s appointment booking & wait-time reviews — Jiryan Software`;
+    cta = `Would you like us to walk your team through this 24/7 booking flow in 5 minutes?`;
+  } else if (intent === "Growing Startup (2024+)") {
+    hook = `We've been following ${name}'s growth and love what you're building.`;
+    offer = `At Jiryan Software, we help fast-growing startups ship production web apps, custom dashboards, and mobile MVPs without the overhead of hiring a full in-house engineering team.`;
+    subj = `Dedicated engineering partner for ${name} — Jiryan Software`;
+    cta = `If you have a product roadmap item or internal tool queued for this quarter, open to a quick 5-minute chat?`;
+  } else if (intent === "Hiring · Ops Pain") {
+    hook = `We noticed ${name} is actively hiring for front-desk / booking coordination${hiringRole ? ` (${hiringRole})` : ""}.`;
+    offer = `Before adding extra headcount costs, we can automate 70%+ of appointment scheduling and WhatsApp follow-ups with a custom booking portal — here's a quick preview we mocked up for ${name}:\n${previewLink}`;
+    subj = `Automating bookings & WhatsApp inquiries for ${name} — Jiryan Software`;
+    cta = `Open to a quick 5-minute demo of how this cuts reception workload?`;
+  } else if (intent === "Salla / Zid Store") {
+    hook = `We checked out ${name} on Salla and love your product catalog!`;
+    offer = `At Jiryan Software, we help growing Saudi e-commerce brands boost conversion rates with custom high-speed storefronts, WhatsApp abandoned-cart & order automation, and companion mobile apps.`;
+    subj = `Boosting conversions & WhatsApp automation for ${name} — Jiryan Software`;
+    cta = `Happy to share 3 quick conversion wins for ${name}—would you like us to send them over?`;
+  } else if (intent === "Slow / Bad Ad Landing") {
+    offer = `We ran a quick performance audit on ${name}'s website and spotted speed/mobile issues (${issues || "slow load time"}) that quietly burn paid ad clicks before visitors convert. We can rebuild your landing experience to load in under 1 second.`;
+  } else if (sig === "Aggregator Trapped") {
     offer = `We noticed your Google listing currently sends clients to ${tech} where platform commissions cut into repeat bookings — so we built a direct, zero-commission booking website preview for ${name}:\n${previewLink}`;
   } else if (sig === "Link-in-Bio Only") {
     offer = `We saw you're currently using ${tech} as a link-in-bio hub — so we turned ${name} into a full mobile-first booking website preview:\n${previewLink}`;
@@ -2425,8 +2494,8 @@ function buildTemplate(lead, lang, chan, touchStage) {
     offer = `We help growing ${cat} teams build custom web portals, online booking flows, and lightweight CRM automations.`;
   }
   const jiryanRef = `Our software company profile & portfolio (Jiryan):\n${jiryanUrl}`;
-  const subj = needsDemo ? `Quick live website preview we built for ${name} — Jiryan Software` : `Quick idea for ${name}'s online bookings — Jiryan Software`;
-  const body = `Hi ${name} team,\n\n${hook}\n\n${offer}\n\n${jiryanRef}\n\n${needsDemo ? "Happy to customize this and launch it on your own domain this week—what do you think?" : "Would you be open to a quick 5-minute chat this week?"}`;
+  const greeting = founderName ? `Hi ${founderName},` : `Hi ${name} team,`;
+  const body = `${greeting}\n\n${hook}\n\n${offer}\n\n${jiryanRef}\n\n${cta}`;
   return { subject: subj, body };
 }
 
@@ -2551,11 +2620,17 @@ function getFiltered() {
   const list = LEADS.filter(l => {
     const emails = l.emails_list || [];
     const sig = l.no_website_signal || "";
+    const intent = l.intent_signal || "";
     const isNoSite = l.website_type !== "Website" || l.website_audit_status === "Broken / Unreachable";
     const isHighRevNoSite = sig === "High-Revenue · No Site" || sig === "Prime Plaza · No Site" || (l.website_type !== "Website" && (l.review_count || 0) >= 50);
     const isAggOrBio = sig === "Aggregator Trapped" || sig === "Link-in-Bio Only";
     const isBroken = l.website_audit_status === "Broken / Unreachable" || sig === "Dead Website Rescue";
 
+    if (activeFilter === "review_pain" && intent !== "Review Pain · Booking") return false;
+    if (activeFilter === "founders" && intent !== "Growing Startup (2024+)") return false;
+    if (activeFilter === "agencies" && intent !== "Agency Partner (White-Label)") return false;
+    if (activeFilter === "hiring_salla" && intent !== "Hiring · Ops Pain" && intent !== "Salla / Zid Store") return false;
+    if (activeFilter === "slow_landing" && intent !== "Slow / Bad Ad Landing") return false;
     if (activeFilter === "highrev" && !isHighRevNoSite) return false;
     if (activeFilter === "aggregator" && !isAggOrBio) return false;
     if (activeFilter === "broken" && !isBroken) return false;
@@ -2569,7 +2644,7 @@ function getFiltered() {
     if (activeCountry && (l.country || "Egypt") !== activeCountry) return false;
     if (filterWithinRadius && nearbyPin && (typeof l.distance_km !== "number" || l.distance_km > nearbyRadiusKm)) return false;
     if (searchTerm) {
-      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + sig + " " + l.phone + " " + l.emails + " " + l.address + " " + (l.pitch_angle || "") + " " + (l.notes || "")).toLowerCase();
+      const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + sig + " " + intent + " " + (l.founder_contact || "") + " " + (l.hiring_role || "") + " " + (l.review_pain_quote || "") + " " + l.phone + " " + l.emails + " " + l.address + " " + (l.pitch_angle || "") + " " + (l.notes || "")).toLowerCase();
       if (!hay.includes(searchTerm)) return false;
     }
     return true;
@@ -2585,6 +2660,17 @@ function getFiltered() {
     list.sort((a, b) => (b.opportunity_score || 0) - (a.opportunity_score || 0));
   }
   return list;
+}
+
+function renderIntentBadge(l) {
+  const intent = l.intent_signal || "";
+  if (intent === "Review Pain · Booking") return `<span class="tag tag-red">Review Pain${l.review_pain_count ? " · " + l.review_pain_count : ""}</span>`;
+  if (intent === "Growing Startup (2024+)") return '<span class="tag tag-green">Founder 2024+</span>';
+  if (intent === "Agency Partner (White-Label)") return '<span class="tag tag-indigo">Agency Partner</span>';
+  if (intent === "Hiring · Ops Pain") return '<span class="tag tag-orange">Hiring Ops</span>';
+  if (intent === "Salla / Zid Store") return '<span class="tag tag-blue">Salla Store</span>';
+  if (intent === "Slow / Bad Ad Landing") return '<span class="tag tag-orange">Slow Ad Landing</span>';
+  return "";
 }
 
 function renderAuditBadge(l) {
@@ -2689,6 +2775,9 @@ function renderLeadDetailModal() {
   const key = esc(l.place_id || l.business_name);
   const issues = l.website_issues || [];
   const socials = l.social_links || {};
+  const founderParts = (l.founder_contact || "").split("—").map(s => s.trim());
+  const founderLabel = founderParts[0] || "";
+  const founderUrl = founderParts[1] && /^https?:\/\//.test(founderParts[1]) ? founderParts[1] : "";
 
   document.getElementById("ldTitle").textContent = l.business_name || "Business Details";
   document.getElementById("ldSub").textContent = `${l.country || "Egypt"} · ${l.category || l.category_group || ""} · ${l.rating ? l.rating + " ★" : "Unrated"} (${l.review_count || 0} reviews) · ${detailLeadIdx + 1} of ${list.length}`;
@@ -2697,6 +2786,7 @@ function renderLeadDetailModal() {
     <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px;">
       <div class="pill-row">
         <span class="tag tag-blue">Opportunity ${l.opportunity_score || 50}%</span>
+        ${renderIntentBadge(l)}
         ${renderAuditBadge(l)}
         <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status || "Unverified")}</span>
         ${renderLeadViewedTag(l)}
@@ -2711,6 +2801,27 @@ function renderLeadDetailModal() {
       <span class="pitch-lbl">Recommended Jiryan Sales Angle</span>
       ${esc(l.pitch_angle || "Ready for outreach")}
     </div>
+
+    ${l.review_pain_quote ? `
+    <div class="detail-stat-box" style="margin-bottom:14px; border-color: rgba(255,59,48,0.28); background: rgba(255,59,48,0.06);">
+      <div class="detail-stat-lbl" style="color:var(--red);">Verified Customer Booking / Wait Complaint${l.review_pain_count ? ` (${l.review_pain_count} matching low-star reviews)` : ""}</div>
+      <div style="font-size:0.84rem; line-height:1.5; color:var(--ink-1); font-style:italic;">"${esc(l.review_pain_quote)}"</div>
+    </div>` : ""}
+
+    ${founderLabel ? `
+    <div class="detail-stat-box" style="margin-bottom:14px; border-color: rgba(52,199,89,0.3); background: rgba(52,199,89,0.07); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+      <div>
+        <div class="detail-stat-lbl" style="color:var(--green);">Verified Founder / Decision Maker</div>
+        <div class="detail-stat-val">${esc(founderLabel)}</div>
+      </div>
+      ${founderUrl ? `<a class="act-pill act-pill-blue" href="${esc(founderUrl)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}
+    </div>` : ""}
+
+    ${l.hiring_role ? `
+    <div class="detail-stat-box" style="margin-bottom:14px; border-color: rgba(255,149,0,0.3); background: rgba(255,149,0,0.07);">
+      <div class="detail-stat-lbl" style="color:var(--orange);">Active Hiring Intent Signal</div>
+      <div class="detail-stat-val">${esc(l.hiring_role)}</div>
+    </div>` : ""}
 
     <div class="detail-grid-2">
       <div class="detail-stat-box">
@@ -2816,6 +2927,7 @@ function renderDirectory(keepPageLimit) {
 
           <div class="pill-row">
             <span class="tag tag-blue">Opp ${l.opportunity_score || 50}%</span>
+            ${renderIntentBadge(l)}
             ${renderAuditBadge(l)}
             ${l.country && l.country !== "Egypt" ? `<span class="tag tag-indigo">${esc(l.country)}</span>` : ""}
             ${viewedTag || dueTag || (l.is_new_6m ? '<span class="tag tag-green">New &le; 6m</span>' : "")}
