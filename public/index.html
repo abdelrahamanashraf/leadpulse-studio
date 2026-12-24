@@ -895,6 +895,12 @@
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3m0 14v3M2 12h3m14 0h3"></path></svg>
           Nearby
         </button>
+        <select class="ios-select" id="countryFilter" title="Filter by market / country">
+          <option value="">All Markets</option>
+          <option value="Egypt">Egypt</option>
+          <option value="Saudi Arabia">Saudi Arabia (SAR)</option>
+          <option value="UAE">UAE (AED)</option>
+        </select>
         <select class="ios-select" id="sortSelect" title="Sort leads">
           <option value="opportunity">Sort: Best Pitch</option>
           <option value="nearest">Sort: Nearest First</option>
@@ -1336,11 +1342,17 @@
       <div id="outPitch"></div>
     </div>
 
-    <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:14px;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center; margin-bottom:14px;">
       <div class="segmented" id="outLangSeg">
         <div class="seg-thumb"></div>
         <button class="seg-btn active" data-val="en">English</button>
         <button class="seg-btn" data-val="ar">العربية</button>
+      </div>
+      <div class="segmented" id="outTouchSeg">
+        <div class="seg-thumb"></div>
+        <button class="seg-btn active" data-val="1">Touch 1</button>
+        <button class="seg-btn" data-val="2">Touch 2</button>
+        <button class="seg-btn" data-val="3">Touch 3</button>
       </div>
       <div class="segmented" id="outChanSeg">
         <div class="seg-thumb"></div>
@@ -1387,11 +1399,72 @@
     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px;">
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="ios-btn ios-btn-green" id="btnSendWa" onclick="sendWhatsApp()">Open WhatsApp</button>
-        <button class="ios-btn ios-btn-blue" id="btnSendEmail" onclick="sendEmail()">Open Email App</button>
+        <button class="ios-btn ios-btn-blue" id="btnSendGmail" onclick="sendEmailGmail()">Send in Gmail ↗</button>
+        <button class="ios-btn" id="btnSendEmail" onclick="sendEmail()">Mail App</button>
+        <button class="ios-btn" onclick="openProposalForActive()">Proposal PDF</button>
         <a class="ios-btn" id="btnOutPreview" href="#" target="_blank" rel="noopener">Preview Site ↗</a>
         <button class="ios-btn" onclick="copyOutreach()">Copy Text</button>
       </div>
       <button class="ios-btn" onclick="saveOutreachCrm()">Save CRM</button>
+    </div>
+  </div>
+</div>
+
+<!-- iOS Modal Sheet: 1-Click Branded Jiryan Proposal PDF Generator -->
+<div class="sheet-backdrop" id="proposalSheet" onclick="if(event.target===this) closeProposalSheet()">
+  <div class="sheet" style="width:min(660px, 100%);">
+    <div class="sheet-head">
+      <div>
+        <div class="sheet-title" id="propTitle">Jiryan Proposal PDF Generator</div>
+        <div id="propSub" style="font-size:0.81rem; color:var(--ink-3); margin-top:2px;">Branded EN/AR quotation ready to save as PDF &amp; attach on WhatsApp or Email</div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="ios-btn" id="propLangBtn" onclick="toggleProposalLang()">العربية / EN</button>
+        <button class="ios-btn ios-btn-icon" onclick="closeProposalSheet()" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="settings-list">
+      <div class="setting-row">
+        <span>Package Preset</span>
+        <select class="ios-select" id="propPackage" onchange="applyProposalPreset()">
+          <option value="launch">Launch Website &amp; WhatsApp Booking</option>
+          <option value="commission_free">Direct Commission-Free Booking Portal</option>
+          <option value="rescue">Website Rescue &amp; Modern Redesign</option>
+          <option value="custom_app">Custom Web Portal, Dashboard &amp; CRM</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <span>Investment / Price</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <select class="ios-select" id="propCurrency" style="width:auto;">
+            <option value="EGP">EGP</option>
+            <option value="SAR">SAR</option>
+            <option value="AED">AED</option>
+            <option value="USD">USD</option>
+          </select>
+          <input class="ios-input" id="propPrice" value="18,000" style="width:120px; border-radius:12px;" />
+        </div>
+      </div>
+      <div class="setting-row">
+        <span>Delivery Timeline</span>
+        <input class="ios-input" id="propTimeline" value="7–10 Business Days" style="width:190px; border-radius:12px;" />
+      </div>
+      <div class="setting-row">
+        <span>Payment Terms</span>
+        <input class="ios-input" id="propTerms" value="50% Start · 50% on Live Launch" style="width:230px; border-radius:12px;" />
+      </div>
+      <div class="setting-row" style="flex-direction:column; align-items:stretch; gap:6px;">
+        <span>Key Deliverables (1 per line)</span>
+        <textarea class="ios-textarea" id="propDeliverables" rows="4"></textarea>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+      <button class="ios-btn" onclick="closeProposalSheet()">Cancel</button>
+      <button class="ios-btn ios-btn-blue" onclick="generateProposalPdf()">Generate &amp; Print PDF ↗</button>
     </div>
   </div>
 </div>
@@ -1465,6 +1538,7 @@ let lookbackMonths = 6;
 let activeFilter = "all";
 let activeCat = "";
 let activeCrm = "";
+let activeCountry = "";
 let sortBy = "opportunity";
 let searchTerm = "";
 let layoutMode = "cards";
@@ -1478,11 +1552,15 @@ let engineMode = "local"; // "local" | "vercel"
 let remoteEngineUrl = localStorage.getItem("leadpulse_engine_url") || "";
 let repositionScanMode = () => {};
 
-// Outreach Sheet State
+// Outreach & Proposal Sheet State
 let activeLead = null;
+let proposalLead = null;
+let proposalLang = "en";
 let outLang = "en";
 let outChan = "whatsapp";
+let outTouch = 1;
 let repositionOutLang = () => {};
+let repositionOutTouch = () => {};
 let repositionOutChan = () => {};
 
 // Leaflet Map State
@@ -2199,8 +2277,8 @@ function updatePqBadge() {
   if (badge) badge.textContent = dueCnt > 0 ? `${dueCnt} due` : String(hotNew);
 }
 
-/* Bilingual Smart Outreach Composer (with auto-embedded Live Preview Website URL) */
-function buildTemplate(lead, lang, chan) {
+/* Bilingual Smart Outreach Composer (3-Touch Follow-Up Cadence + Live Preview + Jiryan Profile) */
+function buildTemplate(lead, lang, chan, touchStage) {
   const name = lead.business_name || "there";
   const cat = (lead.category || lead.category_group || "business").toLowerCase();
   const rating = lead.rating ? `${lead.rating}★` : "";
@@ -2214,6 +2292,33 @@ function buildTemplate(lead, lang, chan) {
   const jiryanUrl = "https://jiryan.vercel.app/";
   const sig = lead.no_website_signal || "";
   const revs = lead.review_count || 0;
+  const touch = Number(touchStage || 1);
+
+  if (touch === 2) {
+    if (lang === "ar") {
+      return {
+        subject: `متابعة سريعة: نموذج الموقع المبدئي لـ ${name} — شركة جريان (Jiryan)`,
+        body: `أهلاً بحضرتك مرة تانية،\n\nمتابعة سريعة من فريق شركة جريان للبرمجيات (Jiryan) — هل أتيحت لحضرتك فرصة تشوف نموذج الموقع التفاعلي اللي جهزناه لـ ${name} على الموبايل؟\n${previewLink}\n\nبروفايل شركتنا وسابقة أعمالنا:\n${jiryanUrl}\n\nلو حابب نعدل فيه الألوان أو الخدمات ونجهزه للانطلاق على الدومين بتاعكم بلغني بس وإحنا جاهزين.`
+      };
+    }
+    return {
+      subject: `Quick follow-up: live preview for ${name} — Jiryan Software`,
+      body: `Hi ${name} team,\n\nQuick follow-up from Jiryan — did you get a chance to open the mobile-first preview we built for ${name}?\n${previewLink}\n\nOur software company profile & portfolio:\n${jiryanUrl}\n\nHappy to tweak the layout or share a quick fixed-price proposal whenever you have 2 minutes.`
+    };
+  }
+
+  if (touch === 3) {
+    if (lang === "ar") {
+      return {
+        subject: `آخر متابعة بخصوص موقع ${name} — شركة جريان للبرمجيات (Jiryan)`,
+        body: `أهلاً بحضرتك،\n\nدي آخر رسالة متابعة سريعة من شركة جريان للبرمجيات (Jiryan) عشان ما نطولش على حضرتك.\nعندنا مكانين متاحين الأسبوع ده لتسليم وتفعيل مواقع كاملة خلال 7–10 أيام — لو لسه مهتم نطلق موقع ${name} الرسمي:\n${previewLink}\n\nبروفايل شركتنا:\n${jiryanUrl}\n\nبالتوفيق الدائم لحضراتكم، وتحت أمركم في أي وقت!`
+      };
+    }
+    return {
+      subject: `Closing the loop for ${name} — Jiryan Software`,
+      body: `Hi ${name} team,\n\nLast quick note from Jiryan so we don't crowd your inbox. We have 2 build slots opening this week for 7–10 day launches if you'd like to take ${name}'s preview live on your own domain:\n${previewLink}\n\nCompany profile: ${jiryanUrl}\n\nWishing you continued growth either way!`
+    };
+  }
 
   if (lang === "ar") {
     let hook = `مع حضرتك فريق شركة جريان للبرمجيات (Jiryan) — شفنا صفحتكم على خرائط جوجل (${name}) وعجبنا جداً شغلكم وتقييمات العملاء${rating ? " (" + rating + (revs ? " · " + revs + " تقييم" : "") + ")" : ""}.`;
@@ -2283,25 +2388,30 @@ function openOutreachByKey(key) {
 
 function openOutreach(lead) {
   activeLead = lead;
+  const tc = Number(lead.touch_count || 0);
+  outTouch = tc >= 2 ? 3 : (tc === 1 ? 2 : 1);
+  document.querySelectorAll("#outTouchSeg .seg-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.val) === outTouch));
   document.getElementById("outName").textContent = lead.business_name;
-  document.getElementById("outSub").textContent = `${lead.category_group} · ${lead.phone || "No phone"} · ${lead.emails || "No email"}`;
+  document.getElementById("outSub").textContent = `${lead.country || "Egypt"} · ${lead.category_group} · ${lead.phone || "No phone"} · ${lead.emails || "No email"}`;
   document.getElementById("outPitch").textContent = lead.pitch_angle || "General outreach opportunity";
   document.getElementById("outCrmStage").value = lead.crm_status || "New";
   document.getElementById("outFollowUp").value = lead.follow_up_date || "";
   document.getElementById("outNotes").value = lead.notes || "";
   document.getElementById("btnOutPreview").href = leadPreviewUrl(lead, outLang, false);
   document.getElementById("btnSendWa").style.display = lead.phone ? "" : "none";
-  document.getElementById("btnSendEmail").style.display = (lead.emails_list || []).length ? "" : "none";
+  const hasEm = (lead.emails_list || []).length > 0;
+  document.getElementById("btnSendEmail").style.display = hasEm ? "" : "none";
+  document.getElementById("btnSendGmail").style.display = hasEm ? "" : "none";
 
   refreshOutreachDraft();
   document.getElementById("outreachSheet").classList.add("open");
-  requestAnimationFrame(() => { repositionOutLang(); repositionOutChan(); });
+  requestAnimationFrame(() => { repositionOutLang(); repositionOutTouch(); repositionOutChan(); });
 }
 function closeOutreach() { document.getElementById("outreachSheet").classList.remove("open"); }
 
 function refreshOutreachDraft() {
   if (!activeLead) return;
-  const tpl = buildTemplate(activeLead, outLang, outChan);
+  const tpl = buildTemplate(activeLead, outLang, outChan, outTouch);
   document.getElementById("outSubjectWrap").style.display = outChan === "email" ? "" : "none";
   document.getElementById("outSubject").value = tpl.subject;
   const msgEl = document.getElementById("outMessage");
@@ -2359,7 +2469,19 @@ function sendEmail() {
   const body = encodeURIComponent(document.getElementById("outMessage").value);
   window.location.href = `mailto:${to}?subject=${sub}&body=${body}`;
   const nextFu = document.getElementById("outFollowUp").value || addDaysIso(3);
-  if ((activeLead.crm_status || "New") === "New") saveOutreachCrm("Contacted", nextFu);
+  const nextTouches = (activeLead.touch_count || 0) + 1;
+  persistCrmPatch(activeLead, { crm_status: (activeLead.crm_status || "New") === "New" ? "Contacted" : activeLead.crm_status, follow_up_date: nextFu, touch_count: nextTouches });
+}
+
+function sendEmailGmail() {
+  if (!activeLead || !(activeLead.emails_list || []).length) { showToast("No email on this lead"); return; }
+  const to = activeLead.emails_list[0];
+  const sub = encodeURIComponent(document.getElementById("outSubject").value);
+  const body = encodeURIComponent(document.getElementById("outMessage").value);
+  window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${sub}&body=${body}`, "_blank", "noopener");
+  const nextFu = document.getElementById("outFollowUp").value || addDaysIso(3);
+  const nextTouches = (activeLead.touch_count || 0) + 1;
+  persistCrmPatch(activeLead, { crm_status: (activeLead.crm_status || "New") === "New" ? "Contacted" : activeLead.crm_status, follow_up_date: nextFu, touch_count: nextTouches });
 }
 
 function copyOutreach() {
@@ -2386,6 +2508,7 @@ function getFiltered() {
     if (activeFilter === "email" && emails.length === 0) return false;
     if (activeCat && l.category_group !== activeCat) return false;
     if (activeCrm && (l.crm_status || "New") !== activeCrm) return false;
+    if (activeCountry && (l.country || "Egypt") !== activeCountry) return false;
     if (filterWithinRadius && nearbyPin && (typeof l.distance_km !== "number" || l.distance_km > nearbyRadiusKm)) return false;
     if (searchTerm) {
       const hay = (l.business_name + " " + l.category + " " + l.category_group + " " + sig + " " + l.phone + " " + l.emails + " " + l.address + " " + (l.pitch_angle || "") + " " + (l.notes || "")).toLowerCase();
@@ -2454,6 +2577,7 @@ function renderDirectory() {
             ${l.source === "OpenStreetMap" ? '<span class="tag tag-gray">OSM</span>' : ""}
             ${typeof l.distance_km === "number" ? `<span class="tag tag-indigo">${l.distance_km} km away</span>` : ""}
             <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
+            ${l.country && l.country !== "Egypt" ? `<span class="tag tag-indigo">${esc(l.country)}</span>` : ""}
             ${renderAuditBadge(l)}
             ${renderLeadViewedTag(l)}
             ${emails.length ? `<span class="tag ${l.email_verified === 'Verified (MX)' ? 'tag-green' : 'tag-blue'}">${l.email_verified === 'Verified (MX)' ? 'MX Verified' : 'Email'}</span>` : ''}
@@ -2478,6 +2602,7 @@ function renderDirectory() {
           <div class="card-footer">
             <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach &amp; Notes</button>
             ${buildDirectLeadWhatsAppUrl(l) ? `<a class="act-pill act-pill-green" href="${esc(buildDirectLeadWhatsAppUrl(l))}" target="_blank" rel="noopener">WhatsApp ↗</a>` : ""}
+            <button class="act-pill" onclick="openProposalByKey('${key}')">Proposal PDF</button>
             <a class="act-pill" href="${esc(leadPreviewUrl(l, 'en', false))}" target="_blank" rel="noopener">Demo Site ↗</a>
             ${emails.length ? `<button class="act-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
             ${l.phone ? `<button class="act-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
@@ -2566,16 +2691,18 @@ function renderPqCard() {
     return;
   }
   const l = pqList[pqIdx];
-  const tpl = buildTemplate(l, pqLang, l.phone ? "whatsapp" : "email");
+  const autoTouch = Number(l.touch_count || 0) >= 2 ? 3 : (Number(l.touch_count || 0) === 1 ? 2 : 1);
+  const tpl = buildTemplate(l, pqLang, l.phone ? "whatsapp" : "email", autoTouch);
   const emails = l.emails_list || [];
   body.innerHTML = `
     <div style="animation:fadeSlide 0.3s var(--spring)">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:10px;">
         <div>
           <div style="font-size:1.3rem; font-weight:750; letter-spacing:-0.025em;">${esc(l.business_name)}</div>
-          <div style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;">${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0}) · ${esc(l.phone || 'No phone')}</div>
+          <div style="font-size:0.82rem; color:var(--ink-3); margin-top:2px;">${esc(l.country || "Egypt")} · ${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0}) · ${esc(l.phone || 'No phone')}</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <span class="tag tag-blue">Touch ${autoTouch}</span>
           <span class="tag tag-blue">Opp ${l.opportunity_score || 50}%</span>
           ${renderAuditBadge(l)}
         </div>
@@ -2601,7 +2728,7 @@ function renderPqCard() {
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px;">
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           ${l.phone ? `<button class="ios-btn ios-btn-green" onclick="pqSend('whatsapp')">Send WhatsApp + Next (W)</button>` : ""}
-          ${emails.length ? `<button class="ios-btn ios-btn-blue" onclick="pqSend('email')">Send Email + Next (E)</button>` : ""}
+          ${emails.length ? `<button class="ios-btn ios-btn-blue" onclick="pqSend('gmail')">Send Gmail + Next (E)</button>` : ""}
         </div>
         <div style="display:flex; gap:8px;">
           <button class="ios-btn" onclick="stepPq(-1)">← Back</button>
@@ -2619,9 +2746,10 @@ async function pqSend(channel) {
   if (channel === "whatsapp" && l.phone) {
     const wa = l.phone_norm || (l.phone || "").replace(/\D/g, "");
     window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
-  } else if (channel === "email" && (l.emails_list || []).length) {
-    const tpl = buildTemplate(l, pqLang, "email");
-    window.location.href = `mailto:${l.emails_list[0]}?subject=${encodeURIComponent(tpl.subject)}&body=${encodeURIComponent(msg)}`;
+  } else if ((channel === "email" || channel === "gmail") && (l.emails_list || []).length) {
+    const autoTouch = Number(l.touch_count || 0) >= 2 ? 3 : (Number(l.touch_count || 0) === 1 ? 2 : 1);
+    const tpl = buildTemplate(l, pqLang, "email", autoTouch);
+    window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(l.emails_list[0])}&su=${encodeURIComponent(tpl.subject)}&body=${encodeURIComponent(msg)}`, "_blank", "noopener");
   }
   const nextTouches = (l.touch_count || 0) + 1;
   await persistCrmPatch(l, { crm_status: "Contacted", follow_up_date: addDaysIso(3), touch_count: nextTouches });
@@ -3119,7 +3247,142 @@ document.getElementById("racksSearchInput").oninput = e => { racksSearch = e.tar
 setupSegmented("monthsSeg", val => { lookbackMonths = Number(val); updateExportLinks(); loadLeads(); });
 setupSegmented("filterSeg", val => { activeFilter = val; renderDirectory(); });
 setupSegmented("layoutSeg", val => { layoutMode = val; renderDirectory(); });
+/* ================= 1-CLICK BRANDED JIRYAN PROPOSAL PDF GENERATOR ================= */
+function openProposalByKey(key) {
+  const lead = LEADS.find(l => (l.place_id && l.place_id === key) || l.business_name === key);
+  if (lead) openProposalModal(lead);
+}
+
+function openProposalForActive() {
+  if (activeLead) openProposalModal(activeLead);
+}
+
+function openProposalModal(lead) {
+  proposalLead = lead;
+  proposalLang = outLang || "en";
+  document.getElementById("propTitle").textContent = `Proposal PDF → ${lead.business_name}`;
+  const c = lead.country || "Egypt";
+  document.getElementById("propCurrency").value = c === "Saudi Arabia" ? "SAR" : (c === "UAE" ? "AED" : "EGP");
+  const sig = lead.no_website_signal || "";
+  if (sig === "Aggregator Trapped") document.getElementById("propPackage").value = "commission_free";
+  else if (sig === "Dead Website Rescue" || lead.website_audit_status === "Needs Upgrade") document.getElementById("propPackage").value = "rescue";
+  else document.getElementById("propPackage").value = "launch";
+  applyProposalPreset();
+  document.getElementById("proposalSheet").classList.add("open");
+}
+
+function closeProposalSheet() {
+  document.getElementById("proposalSheet").classList.remove("open");
+}
+
+function toggleProposalLang() {
+  proposalLang = proposalLang === "en" ? "ar" : "en";
+  applyProposalPreset();
+}
+
+function applyProposalPreset() {
+  const pkg = document.getElementById("propPackage").value;
+  const cur = document.getElementById("propCurrency").value;
+  const isAr = proposalLang === "ar";
+  const prices = {
+    launch: { EGP: "18,000", SAR: "4,500", AED: "4,500", USD: "1,200" },
+    commission_free: { EGP: "28,000", SAR: "6,800", AED: "6,800", USD: "1,850" },
+    rescue: { EGP: "22,000", SAR: "5,500", AED: "5,500", USD: "1,500" },
+    custom_app: { EGP: "45,000", SAR: "11,000", AED: "11,000", USD: "3,000" },
+  };
+  document.getElementById("propPrice").value = (prices[pkg] && prices[pkg][cur]) || "18,000";
+  document.getElementById("propTimeline").value = isAr ? (pkg === "custom_app" ? "3–4 أسابيع عمل" : "7–10 أيام عمل") : (pkg === "custom_app" ? "3–4 Weeks" : "7–10 Business Days");
+  document.getElementById("propTerms").value = isAr ? "50% دفعة تعاقد · 50% عند التسليم والإطلاق" : "50% Start · 50% on Live Launch";
+  const delivs = {
+    launch: isAr
+      ? "تصميم وبرمجة موقع إلكتروني احترافي ثنائي اللغة (عربي / إنجليزي) متجاوب بالكامل مع الموبايل\nنظام حجز مواعيد وطلبات مباشر عبر واتساب بدون أي عمولات\nربط كامل مع خرائط جوجل وتهيئة محركات البحث الأساسية (Local SEO)\nاستضافة سريعة وشهادة أمان SSL وتدريب كامل لفريق العمل"
+      : "Custom bilingual (EN/AR) mobile-first website designed around your brand\nDirect WhatsApp & online appointment booking flow with zero commissions\nGoogle Maps integration, fast cloud hosting, SSL security & Local SEO setup\nPost-launch support & team handover training",
+    commission_free: isAr
+      ? "بوابة حجز أو طلبات مباشرة باسم البراند لإلغاء عمولات المنصات الخارجية (15%–25%)\nقائمة خدمات أو منيو تفاعلي سريع التحديث مع تأكيد فوري عبر واتساب\nصفحة هبوط مخصصة لإعلانات إنستجرام وجوجل لزيادة التحويل\nتحليلات زيارات وربط بيكسل الإعلانات (Meta & Google)"
+      : "Owned direct booking / ordering portal eliminating 15%–25% third-party commissions\nInteractive services/menu catalog with instant WhatsApp confirmation\nHigh-converting ad landing pages with Meta Pixel & Google Analytics\nFast cloud hosting, SSL, and custom domain launch",
+    rescue: isAr
+      ? "إصلاح واستعادة الموقع الحالي بالكامل على الدومين الرسمي مع شهادة SSL\nإعادة تصميم عصرية سريعة التحميل ومتجاوبة 100% مع الموبايل\nإضافة أزرار حجز وتواصل فوري عبر واتساب لرفع معدل التحويل\nضمان ثبات وسرعة استضافة عالية مع دعم فني بعد الإطلاق"
+      : "Full website recovery & modern mobile-first redesign on your official domain\nHTTPS / SSL security fix and Core Web Vitals speed optimization\nIntegrated WhatsApp & online lead-capture / booking widgets\nCloud hosting migration and post-launch technical support",
+    custom_app: isAr
+      ? "تطوير نظام ويب متكامل ولوحة تحكم لإدارة العملاء والحجوزات (Custom CRM)\nبوابة عملاء تفاعلية مع إشعارات وتقارير أداء لحظية\nربط برمجي مع واتساب والبريد الإلكتروني وأدوات التسويق\nدعم فني وصيانة شاملة مع قابلية التوسع المستقبلي"
+      : "Custom web application & admin dashboard for bookings, leads, and operations\nClient portal with automated WhatsApp / email notifications & live reporting\nAPI integrations, role-based access, and cloud database hosting\nDedicated post-launch support & SLA maintenance",
+  };
+  const ta = document.getElementById("propDeliverables");
+  ta.value = delivs[pkg] || delivs.launch;
+  ta.dir = isAr ? "rtl" : "ltr";
+}
+
+function generateProposalPdf() {
+  if (!proposalLead) return;
+  const l = proposalLead;
+  const isAr = proposalLang === "ar";
+  const pkgEl = document.getElementById("propPackage");
+  const pkgTitle = pkgEl.options[pkgEl.selectedIndex].text;
+  const cur = document.getElementById("propCurrency").value;
+  const price = document.getElementById("propPrice").value.trim();
+  const timeline = document.getElementById("propTimeline").value.trim();
+  const terms = document.getElementById("propTerms").value.trim();
+  const lines = document.getElementById("propDeliverables").value.split("\n").map(s => s.trim()).filter(Boolean);
+  const demoUrl = leadPreviewUrl(l, proposalLang, true);
+  const dateStr = new Date().toISOString().slice(0, 10);
+
+  const html = `<!DOCTYPE html><html lang="${proposalLang}" dir="${isAr ? "rtl" : "ltr"}"><head><meta charset="UTF-8" /><title>Jiryan Proposal — ${esc(l.business_name)}</title><style>
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;margin:0;padding:36px 42px;line-height:1.58;background:#fff;}
+    .top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #007aff;padding-bottom:18px;margin-bottom:24px;}
+    .brand{font-size:24px;font-weight:800;color:#007aff;letter-spacing:-0.02em;}
+    .sub{font-size:12px;color:#475569;margin-top:2px;}
+    .meta{text-align:${isAr ? "left" : "right"};font-size:12px;color:#475569;}
+    h1{font-size:22px;margin:0 0 6px;letter-spacing:-0.02em;}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#e8f3ff;color:#007aff;font-size:11px;font-weight:700;margin-bottom:10px;}
+    .box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:16px 18px;margin-bottom:18px;}
+    .box h2{font-size:14px;margin:0 0 10px;color:#0f172a;text-transform:uppercase;letter-spacing:0.04em;}
+    ul{margin:0;padding-${isAr ? "right" : "left"}:20px;} li{margin-bottom:6px;font-size:13.5px;color:#1e293b;}
+    .price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px;}
+    .pcard{border:1px solid #cbd5e1;border-radius:12px;padding:14px;}
+    .plbl{font-size:11px;color:#64748b;font-weight:600;text-transform:uppercase;}
+    .pval{font-size:18px;font-weight:800;color:#0f172a;margin-top:4px;}
+    .foot{margin-top:28px;padding-top:14px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:12px;color:#475569;}
+    @media print { .no-print{display:none;} body{padding:18px 24px;} }
+  </style></head><body>
+    <div class="no-print" style="margin-bottom:18px;text-align:right;"><button onclick="window.print()" style="background:#007aff;color:#fff;border:none;padding:10px 18px;border-radius:999px;font-weight:600;cursor:pointer;">Print / Save as PDF</button></div>
+    <div class="top">
+      <div><div class="brand">Jiryan Software</div><div class="sub">${isAr ? "شركة جريان لتطوير المواقع والبرمجيات — https://jiryan.vercel.app/" : "Web, Booking Portals & Custom Software — https://jiryan.vercel.app/"}</div></div>
+      <div class="meta"><strong>${isAr ? "تاريخ العرض" : "Proposal Date"}:</strong> ${dateStr}<br/><strong>WhatsApp:</strong> +20 109 442 2065</div>
+    </div>
+    <span class="pill">${isAr ? "عرض فني ومالي مخصص" : "Tailored Technical & Commercial Proposal"}</span>
+    <h1>${isAr ? `مقترح تطوير لـ ${esc(l.business_name)}` : `Digital Growth Proposal for ${esc(l.business_name)}`}</h1>
+    <p style="font-size:13.5px;color:#475569;margin-top:4px;margin-bottom:18px;">${esc(l.category_group || "")} · ${esc(l.country || "Egypt")} · ${esc(l.address || "")}</p>
+    <div class="box">
+      <h2>${isAr ? "نتائج الفحص والمقترح" : "Audit Findings & Recommended Solution"}</h2>
+      <div style="font-size:13.5px;margin-bottom:8px;"><strong>${isAr ? "الباقة المقترحة" : "Recommended Package"}:</strong> ${esc(pkgTitle)}</div>
+      <div style="font-size:13px;color:#334155;margin-bottom:8px;"><strong>${isAr ? "ملاحظة الفحص" : "Detected Opportunity"}:</strong> ${esc(l.pitch_angle || "")}</div>
+      <div style="font-size:13px;color:#007aff;"><strong>${isAr ? "رابط النموذج التفاعلي المبدئي" : "Live Interactive Preview"}:</strong> ${esc(demoUrl)}</div>
+    </div>
+    <div class="box">
+      <h2>${isAr ? "نطاق الأعمال والتسليمات" : "Scope of Work & Deliverables"}</h2>
+      <ul>${lines.map(li => `<li>${esc(li)}</li>`).join("")}</ul>
+    </div>
+    <div class="price-grid">
+      <div class="pcard"><div class="plbl">${isAr ? "إجمالي الاستثمار" : "Total Investment"}</div><div class="pval">${esc(cur)} ${esc(price)}</div></div>
+      <div class="pcard"><div class="plbl">${isAr ? "مدة التنفيذ" : "Delivery Timeline"}</div><div class="pval" style="font-size:15px;">${esc(timeline)}</div></div>
+      <div class="pcard"><div class="plbl">${isAr ? "شروط الدفع" : "Payment Terms"}</div><div class="pval" style="font-size:14px;">${esc(terms)}</div></div>
+    </div>
+    <div class="foot">
+      <span><strong>Jiryan Software</strong> · https://jiryan.vercel.app/</span>
+      <span>${isAr ? "صالح لمدة 14 يوماً من تاريخ الإصدار" : "Valid for 14 days from issue date"}</span>
+    </div>
+  </body></html>`;
+
+  const w = window.open("", "_blank");
+  if (!w) { showToast("Please allow pop-ups to save Proposal PDF"); return; }
+  w.document.open();
+  w.document.write(html);
+  w.document.close();
+  setTimeout(() => { try { w.focus(); w.print(); } catch {} }, 350);
+}
+
 repositionOutLang = setupSegmented("outLangSeg", val => { outLang = val; refreshOutreachDraft(); });
+repositionOutTouch = setupSegmented("outTouchSeg", val => { outTouch = Number(val); refreshOutreachDraft(); });
 repositionOutChan = setupSegmented("outChanSeg", val => { outChan = val; refreshOutreachDraft(); });
 repositionPqMode = setupSegmented("pqModeSeg", val => { pqMode = val; pqList = buildPqList(); pqIdx = 0; renderPqCard(); });
 repositionScanMode = setupSegmented("scanModeSeg", val => {
@@ -3135,6 +3398,7 @@ document.getElementById("sortSelect").onchange = e => {
   if (sortBy === "nearest" && !nearbyPin) locateMe(true);
   renderDirectory();
 };
+document.getElementById("countryFilter").onchange = e => { activeCountry = e.target.value; renderDirectory(); };
 document.getElementById("catSelect").onchange = e => { activeCat = e.target.value; renderAnalytics(); renderDirectory(); };
 document.getElementById("crmFilter").onchange = e => { activeCrm = e.target.value; renderDirectory(); };
 document.getElementById("searchInput").oninput = e => { searchTerm = e.target.value.trim().toLowerCase(); renderDirectory(); };
