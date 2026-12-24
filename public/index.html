@@ -306,11 +306,43 @@
   /* Lead Cards */
   .leads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
   .lead-card {
-    border-radius: 24px; padding: 20px; display: flex; flex-direction: column; gap: 11px;
-    transition: transform 0.35s var(--spring), background 0.25s ease, box-shadow 0.3s ease;
-    animation: fadeSlide 0.42s var(--spring) both;
+    border-radius: 22px; padding: 18px 19px; display: flex; flex-direction: column; gap: 11px;
+    cursor: pointer; position: relative;
+    transition: transform 0.3s var(--spring), background 0.22s ease, box-shadow 0.28s ease, border-color 0.22s ease;
+    animation: fadeSlide 0.36s var(--spring) both;
   }
-  .lead-card:hover { transform: translateY(-4px); background: var(--glass-hover); box-shadow: var(--shadow-lg); }
+  .lead-card:hover {
+    transform: translateY(-3px); background: var(--glass-hover);
+    box-shadow: var(--shadow-lg); border-color: rgba(0, 122, 255, 0.28);
+  }
+  .lead-card:active { transform: scale(0.99); }
+  .pitch-clamp {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .dir-status-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; margin-bottom: 12px; padding: 0 4px;
+    font-size: 0.8rem; color: var(--ink-3); font-weight: 500;
+  }
+  .load-more-wrap {
+    grid-column: 1 / -1; display: flex; justify-content: center; padding: 14px 0 6px;
+  }
+  .detail-grid-2 {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px;
+  }
+  @media (max-width: 600px) {
+    .detail-grid-2 { grid-template-columns: 1fr; }
+  }
+  .detail-stat-box {
+    padding: 11px 13px; border-radius: 15px;
+    background: var(--glass-subtle); border: 1px solid var(--hairline);
+  }
+  .detail-stat-lbl {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; color: var(--ink-3); margin-bottom: 3px;
+  }
+  .detail-stat-val { font-size: 0.88rem; font-weight: 600; color: var(--ink); word-break: break-word; }
   .lead-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .lead-title { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.28; }
   .lead-meta { font-size: 0.79rem; color: var(--ink-3); margin-top: 3px; font-weight: 500; }
@@ -929,6 +961,11 @@
       </div>
     </div>
 
+    <div class="dir-status-bar" id="dirStatusBar">
+      <span id="dirCountLabel">Loading leads…</span>
+      <button class="act-pill" id="btnResetDirFilters" onclick="resetDirFilters()" style="display:none;">Reset Filters</button>
+    </div>
+
     <div class="leads-grid" id="cardsGrid"></div>
     <div class="table-shell glass" id="tableShell" style="display:none;">
       <div class="table-scroll" id="tableBody"></div>
@@ -1321,6 +1358,27 @@
         <button class="ios-btn ios-btn-blue" onclick="startScan()">Start Scan</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- iOS Modal Sheet: Full Lead Detail Inspector Popup -->
+<div class="sheet-backdrop" id="leadDetailSheet" onclick="if(event.target===this) closeLeadDetail()">
+  <div class="sheet" style="width:min(700px, 100%);">
+    <div class="sheet-head" style="align-items:flex-start; gap:10px;">
+      <div style="min-width:0;">
+        <div class="sheet-title" id="ldTitle">Business Details</div>
+        <div id="ldSub" style="font-size:0.82rem; color:var(--ink-3); margin-top:3px;"></div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+        <button class="ios-btn ios-btn-icon" onclick="stepLeadDetail(-1)" title="Previous lead (←)">←</button>
+        <button class="ios-btn ios-btn-icon" onclick="stepLeadDetail(1)" title="Next lead (→)">→</button>
+        <button class="ios-btn ios-btn-icon" onclick="closeLeadDetail()" aria-label="Close">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+        </button>
+      </div>
+    </div>
+
+    <div id="ldBody"></div>
   </div>
 </div>
 
@@ -2543,11 +2601,186 @@ function renderAuditBadge(l) {
   return "";
 }
 
-function renderDirectory() {
+let dirPageLimit = 48;
+let detailLeadIdx = -1;
+
+function resetDirFilters() {
+  activeFilter = "all";
+  activeCat = "";
+  activeCrm = "";
+  activeCountry = "";
+  searchTerm = "";
+  filterWithinRadius = false;
+  dirPageLimit = 48;
+  document.getElementById("catSelect").value = "";
+  document.getElementById("crmFilter").value = "";
+  document.getElementById("countryFilter").value = "";
+  document.getElementById("searchInput").value = "";
+  const allBtn = document.querySelector('#filterSeg .seg-btn[data-val="all"]');
+  if (allBtn) allBtn.click();
+  else renderDirectory();
+}
+
+function loadMoreDirLeads() {
+  dirPageLimit += 48;
+  renderDirectory(true);
+}
+
+function quickUpdateCrmByIdx(idx, status) {
+  const l = window._DIR_FILTERED && window._DIR_FILTERED[idx];
+  if (!l) return;
+  quickUpdateCrm(l.place_id || "", l.business_name || "", status);
+}
+
+function openLeadDetailByIdx(idx) {
+  const list = window._DIR_FILTERED || [];
+  if (idx < 0 || idx >= list.length) return;
+  detailLeadIdx = idx;
+  renderLeadDetailModal();
+  document.getElementById("leadDetailSheet").classList.add("open");
+}
+
+function closeLeadDetail() {
+  document.getElementById("leadDetailSheet").classList.remove("open");
+}
+
+function stepLeadDetail(delta) {
+  const list = window._DIR_FILTERED || [];
+  if (!list.length) return;
+  detailLeadIdx = (detailLeadIdx + delta + list.length) % list.length;
+  renderLeadDetailModal();
+}
+
+async function auditSingleLeadInPopup(idx) {
+  const l = window._DIR_FILTERED && window._DIR_FILTERED[idx];
+  if (!l || !l.website) { showToast("No website URL on this lead"); return; }
+  const btn = document.getElementById("btnAuditSingleSite");
+  if (btn) { btn.disabled = true; btn.textContent = "Auditing…"; }
+  try {
+    const res = await fetch(`${apiBase()}/api/audit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ leads: [l] }),
+    });
+    const data = await res.json();
+    if (data.ok && data.leads && data.leads[0]) {
+      Object.assign(l, data.leads[0]);
+      showToast(`Audited ${l.business_name}`);
+      renderLeadDetailModal();
+      renderDirectory(true);
+    } else {
+      showToast("Audit completed");
+    }
+  } catch {
+    showToast("Live audit unavailable offline");
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "Re-Audit Site"; }
+  }
+}
+
+function renderLeadDetailModal() {
+  const list = window._DIR_FILTERED || [];
+  const l = list[detailLeadIdx];
+  if (!l) return;
+  const emails = l.emails_list || [];
+  const crm = l.crm_status || "New";
+  const stages = ["New", "Contacted", "Replied", "Meeting", "Won", "Skipped"];
+  const waUrl = buildDirectLeadWhatsAppUrl(l);
+  const key = esc(l.place_id || l.business_name);
+  const issues = l.website_issues || [];
+  const socials = l.social_links || {};
+
+  document.getElementById("ldTitle").textContent = l.business_name || "Business Details";
+  document.getElementById("ldSub").textContent = `${l.country || "Egypt"} · ${l.category || l.category_group || ""} · ${l.rating ? l.rating + " ★" : "Unrated"} (${l.review_count || 0} reviews) · ${detailLeadIdx + 1} of ${list.length}`;
+
+  document.getElementById("ldBody").innerHTML = `
+    <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:14px;">
+      <div class="pill-row">
+        <span class="tag tag-blue">Opportunity ${l.opportunity_score || 50}%</span>
+        ${renderAuditBadge(l)}
+        <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status || "Unverified")}</span>
+        ${renderLeadViewedTag(l)}
+        ${l.follow_up_date ? `<span class="tag ${isDueToday(l) ? 'tag-red' : 'tag-gray'}">${isDueToday(l) ? 'Due Today' : 'FU ' + esc(l.follow_up_date)}</span>` : ""}
+      </div>
+      <select class="crm-select crm-${esc(crm)}" onchange="quickUpdateCrmByIdx(${detailLeadIdx}, this.value); renderLeadDetailModal();">
+        ${stages.map(s => `<option value="${s}" ${s === crm ? 'selected' : ''}>${s}</option>`).join("")}
+      </select>
+    </div>
+
+    <div class="pitch-box" style="margin-bottom:14px;">
+      <span class="pitch-lbl">Recommended Jiryan Sales Angle</span>
+      ${esc(l.pitch_angle || "Ready for outreach")}
+    </div>
+
+    <div class="detail-grid-2">
+      <div class="detail-stat-box">
+        <div class="detail-stat-lbl">Website &amp; UX Audit</div>
+        <div class="detail-stat-val">${esc(l.website_audit_status || "Not Audited")}${l.website_tech ? ` · ${esc(l.website_tech)}` : ""}${l.website_load_ms ? ` · ${(l.website_load_ms / 1000).toFixed(1)}s` : ""}</div>
+        ${issues.length ? `<div class="pill-row" style="margin-top:7px;">${issues.map(iss => `<span class="tag tag-red">${esc(iss)}</span>`).join("")}</div>` : ""}
+        ${l.website_type === "Website" ? `<button class="act-pill" id="btnAuditSingleSite" style="margin-top:8px;" onclick="auditSingleLeadInPopup(${detailLeadIdx})">Audit Live Site Now</button>` : ""}
+      </div>
+
+      <div class="detail-stat-box">
+        <div class="detail-stat-lbl">Freshness &amp; Contact Quality</div>
+        <div class="detail-stat-val">${esc(l.freshness_reason || l.freshness_status || "Google Maps listing")}</div>
+        <div style="font-size:0.77rem; color:var(--ink-3); margin-top:5px;">Email Status: <strong>${esc(l.email_verified || "No Email")}</strong> · Touches: <strong>${l.touch_count || 0}</strong></div>
+      </div>
+    </div>
+
+    <div class="settings-list" style="margin-bottom:14px;">
+      ${l.phone ? `<div class="setting-row"><div><div class="detail-stat-lbl">Phone / WhatsApp</div><div class="detail-stat-val">${esc(l.phone)}</div></div><button class="act-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy</button></div>` : ""}
+      ${emails.length ? `<div class="setting-row"><div><div class="detail-stat-lbl">Direct Email(s)</div><div class="detail-stat-val">${esc(emails.join(", "))}</div></div><button class="act-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy</button></div>` : ""}
+      ${l.website ? `<div class="setting-row"><div><div class="detail-stat-lbl">Listed Website / Link</div><div class="detail-stat-val"><a href="${esc(l.website)}" target="_blank" rel="noopener" style="color:var(--blue); text-decoration:none;">${esc(l.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))} ↗</a></div></div></div>` : ""}
+      ${l.address ? `<div class="setting-row"><div><div class="detail-stat-lbl">Address</div><div class="detail-stat-val" style="font-weight:500;">${esc(l.address)}</div></div>${l.maps_link ? `<a class="act-pill" href="${esc(l.maps_link)}" target="_blank" rel="noopener">Maps ↗</a>` : ""}</div>` : ""}
+      ${(socials.instagram || socials.facebook || socials.linkedin) ? `<div class="setting-row"><span class="detail-stat-lbl" style="margin:0;">Social Profiles</span><div style="display:flex; gap:6px; flex-wrap:wrap;">${socials.instagram ? `<a class="act-pill" href="${esc(socials.instagram)}" target="_blank" rel="noopener">Instagram ↗</a>` : ""}${socials.facebook ? `<a class="act-pill" href="${esc(socials.facebook)}" target="_blank" rel="noopener">Facebook ↗</a>` : ""}${socials.linkedin ? `<a class="act-pill" href="${esc(socials.linkedin)}" target="_blank" rel="noopener">LinkedIn ↗</a>` : ""}</div></div>` : ""}
+      ${l.notes ? `<div class="setting-row"><div><div class="detail-stat-lbl">Saved Notes</div><div class="detail-stat-val" style="font-weight:500;">${esc(l.notes)}</div></div></div>` : ""}
+    </div>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between; align-items:center;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${waUrl ? `<a class="ios-btn ios-btn-green" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp Pitch ↗</a>` : ""}
+        <button class="ios-btn ios-btn-blue" onclick="closeLeadDetail(); openOutreachByKey('${key}')">Outreach &amp; 3-Touch</button>
+        <button class="ios-btn" onclick="closeLeadDetail(); openProposalByKey('${key}')">Proposal PDF</button>
+        <a class="ios-btn" href="${esc(leadPreviewUrl(l, 'en', false))}" target="_blank" rel="noopener">Demo Site ↗</a>
+      </div>
+    </div>
+  `;
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeLeadDetail();
+    closeOutreach();
+    closeProposalSheet();
+    closeActivitySheet();
+    closeRackPitchSheet();
+    return;
+  }
+  if (document.getElementById("leadDetailSheet").classList.contains("open")) {
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement?.tagName)) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); stepLeadDetail(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); stepLeadDetail(-1); }
+  }
+});
+
+function renderDirectory(keepPageLimit) {
+  if (!keepPageLimit) dirPageLimit = 48;
   const list = getFiltered();
+  window._DIR_FILTERED = list;
   const grid = document.getElementById("cardsGrid");
   const tableShell = document.getElementById("tableShell");
   const stages = ["New", "Contacted", "Replied", "Meeting", "Won", "Skipped"];
+
+  const shown = list.slice(0, dirPageLimit);
+  const countEl = document.getElementById("dirCountLabel");
+  if (countEl) {
+    countEl.textContent = list.length
+      ? `Showing ${shown.length} of ${list.length} leads · Tap any card for full details & UX audit`
+      : "0 matching leads";
+  }
+  const hasActiveFilters = activeFilter !== "all" || activeCat || activeCrm || activeCountry || searchTerm || filterWithinRadius;
+  const resetBtn = document.getElementById("btnResetDirFilters");
+  if (resetBtn) resetBtn.style.display = hasActiveFilters ? "inline-flex" : "none";
 
   if (layoutMode === "cards") {
     grid.style.display = "grid";
@@ -2556,90 +2789,87 @@ function renderDirectory() {
       grid.innerHTML = '<div class="empty-state glass">No businesses match your current filters.</div>';
       return;
     }
-    grid.innerHTML = list.map((l, idx) => {
+    const cardsHtml = shown.map((l, idx) => {
       const emails = l.emails_list || [];
       const crm = l.crm_status || "New";
       const key = esc(l.place_id || l.business_name);
+      const waUrl = buildDirectLeadWhatsAppUrl(l);
+      const viewedTag = renderLeadViewedTag(l);
+      const dueTag = isDueToday(l) ? '<span class="tag tag-red">Due Today</span>' : "";
+      const contactBits = [
+        l.phone ? esc(l.phone) : "",
+        emails.length ? `${emails.length} email${emails.length > 1 ? "s" : ""}` : "",
+        l.country && l.country !== "Egypt" ? esc(l.country) : "",
+      ].filter(Boolean).join(" · ");
+
       return `
-        <article class="lead-card glass" style="animation-delay:${Math.min(idx * 20, 240)}ms">
+        <article class="lead-card glass" onclick="openLeadDetailByIdx(${idx})" style="animation-delay:${Math.min((idx % 24) * 14, 180)}ms">
           <div class="lead-top">
             <div style="min-width:0;">
               <div class="lead-title">${esc(l.business_name)}</div>
               <div class="lead-meta">${esc(l.category_group)} · ${l.rating ? l.rating + ' ★' : 'Unrated'} (${l.review_count || 0})</div>
             </div>
-            <select class="crm-select crm-${esc(crm)}" onchange="quickUpdateCrm('${esc(l.place_id || '')}', '${esc(l.business_name)}', this.value)" title="CRM Pipeline Stage">
+            <select class="crm-select crm-${esc(crm)}" onclick="event.stopPropagation()" onchange="event.stopPropagation(); quickUpdateCrmByIdx(${idx}, this.value)" title="CRM Pipeline Stage">
               ${stages.map(s => `<option value="${s}" ${s === crm ? 'selected' : ''}>${s}</option>`).join("")}
             </select>
           </div>
 
           <div class="pill-row">
             <span class="tag tag-blue">Opp ${l.opportunity_score || 50}%</span>
-            ${l.source === "OpenStreetMap" ? '<span class="tag tag-gray">OSM</span>' : ""}
-            ${typeof l.distance_km === "number" ? `<span class="tag tag-indigo">${l.distance_km} km away</span>` : ""}
-            <span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span>
-            ${l.country && l.country !== "Egypt" ? `<span class="tag tag-indigo">${esc(l.country)}</span>` : ""}
             ${renderAuditBadge(l)}
-            ${renderLeadViewedTag(l)}
-            ${emails.length ? `<span class="tag ${l.email_verified === 'Verified (MX)' ? 'tag-green' : 'tag-blue'}">${l.email_verified === 'Verified (MX)' ? 'MX Verified' : 'Email'}</span>` : ''}
-            ${l.follow_up_date ? `<span class="tag ${isDueToday(l) ? 'tag-red' : 'tag-gray'}">${isDueToday(l) ? 'Due Today' : 'FU ' + esc(l.follow_up_date)}</span>` : ''}
+            ${l.country && l.country !== "Egypt" ? `<span class="tag tag-indigo">${esc(l.country)}</span>` : ""}
+            ${viewedTag || dueTag || (l.is_new_6m ? '<span class="tag tag-green">New &le; 6m</span>' : "")}
           </div>
 
           <div class="pitch-box">
-            <span class="pitch-lbl">Pitch Angle</span>
-            ${esc(l.pitch_angle || "Ready for outreach")}
+            <div class="pitch-clamp">${esc(l.pitch_angle || "Ready for outreach")}</div>
           </div>
 
-          <div class="info-list">
-            ${emails.length ? `<div class="info-row">${ICONS.mail}<span>${esc(emails.join(", "))}</span></div>` : ""}
-            ${l.phone ? `<div class="info-row">${ICONS.phone}<span>${esc(l.phone)}</span></div>` : ""}
-            ${l.website
-              ? `<div class="info-row">${ICONS.globe}<a href="${esc(l.website)}" target="_blank" rel="noopener">${esc(l.website.replace(/^https?:\/\//, '').replace(/\/$/, ''))}</a></div>`
-              : ""}
-            ${l.notes ? `<div class="info-row">${ICONS.clock}<span style="color:var(--ink); font-size:0.79rem;">Note: ${esc(l.notes)}</span></div>` : ""}
-            ${l.address ? `<div class="info-row">${ICONS.pin}<span style="color:var(--ink-3); font-size:0.78rem;">${esc(l.address)}</span></div>` : ""}
+          <div style="font-size:0.78rem; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+            ${contactBits || esc(l.address || "Tap card for contact details")}
           </div>
 
-          <div class="card-footer">
-            <button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach &amp; Notes</button>
-            ${buildDirectLeadWhatsAppUrl(l) ? `<a class="act-pill act-pill-green" href="${esc(buildDirectLeadWhatsAppUrl(l))}" target="_blank" rel="noopener">WhatsApp ↗</a>` : ""}
-            <button class="act-pill" onclick="openProposalByKey('${key}')">Proposal PDF</button>
-            <a class="act-pill" href="${esc(leadPreviewUrl(l, 'en', false))}" target="_blank" rel="noopener">Demo Site ↗</a>
-            ${emails.length ? `<button class="act-pill" onclick="copyText('${esc(emails[0])}', 'email')">Copy Email</button>` : ""}
-            ${l.phone ? `<button class="act-pill" onclick="copyText('${esc(l.phone)}', 'phone')">Copy Phone</button>` : ""}
-            ${l.social_links?.instagram ? `<a class="act-pill" href="${esc(l.social_links.instagram)}" target="_blank" rel="noopener">IG ↗</a>` : ""}
-            ${l.social_links?.facebook ? `<a class="act-pill" href="${esc(l.social_links.facebook)}" target="_blank" rel="noopener">FB ↗</a>` : ""}
-            ${l.social_links?.linkedin ? `<a class="act-pill" href="${esc(l.social_links.linkedin)}" target="_blank" rel="noopener">IN ↗</a>` : ""}
-            ${l.maps_link ? `<a class="act-pill" href="${esc(l.maps_link)}" target="_blank" rel="noopener">Maps ↗</a>` : ""}
+          <div class="card-footer" onclick="event.stopPropagation()">
+            <button class="act-pill act-pill-blue" onclick="openLeadDetailByIdx(${idx})">Details</button>
+            ${waUrl ? `<a class="act-pill act-pill-green" href="${esc(waUrl)}" target="_blank" rel="noopener">WhatsApp ↗</a>` : ""}
+            <button class="act-pill" onclick="openOutreachByKey('${key}')">Outreach</button>
+            <button class="act-pill" onclick="openProposalByKey('${key}')">PDF</button>
           </div>
         </article>
       `;
     }).join("");
+
+    const moreHtml = list.length > shown.length
+      ? `<div class="load-more-wrap"><button class="ios-btn ios-btn-blue" onclick="loadMoreDirLeads()">Show ${Math.min(48, list.length - shown.length)} More (${list.length - shown.length} remaining)</button></div>`
+      : "";
+    grid.innerHTML = cardsHtml + moreHtml;
   } else {
     grid.style.display = "none";
     tableShell.style.display = "block";
     document.getElementById("tableBody").innerHTML = `
       <table>
         <thead><tr>
-          <th>Business</th><th>Stage</th><th>Opp</th><th>Website Audit</th><th>Freshness</th><th>Contact</th><th>Action</th>
+          <th>Business</th><th>Market</th><th>Stage</th><th>Opp</th><th>Website Audit</th><th>Contact</th><th>Action</th>
         </tr></thead>
         <tbody>
-          ${list.map(l => {
+          ${shown.map((l, idx) => {
             const key = esc(l.place_id || l.business_name);
             const crm = l.crm_status || "New";
             return `
-              <tr>
+              <tr style="cursor:pointer;" onclick="openLeadDetailByIdx(${idx})">
                 <td><strong>${esc(l.business_name)}</strong><div style="font-size:0.75rem; color:var(--ink-3)">${esc(l.category_group)}</div></td>
+                <td><span class="tag tag-gray">${esc(l.country || "Egypt")}</span></td>
                 <td><span class="tag crm-${esc(crm)}">${esc(crm)}</span></td>
                 <td style="font-weight:700; font-variant-numeric:tabular-nums">${l.opportunity_score || 50}%</td>
                 <td>${renderAuditBadge(l) || esc(l.website_audit_status || "—")}</td>
-                <td><span class="tag ${l.is_new_6m ? 'tag-green' : 'tag-gray'}">${esc(l.freshness_status)}</span></td>
                 <td><div style="font-size:0.8rem">${esc(l.phone || "—")}</div><div style="font-size:0.75rem; color:var(--ink-3)">${esc(l.emails || "")}</div></td>
-                <td><button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach</button></td>
+                <td onclick="event.stopPropagation()"><button class="act-pill act-pill-blue" onclick="openOutreachByKey('${key}')">Outreach</button></td>
               </tr>
             `;
           }).join("")}
         </tbody>
       </table>
+      ${list.length > shown.length ? `<div class="load-more-wrap" style="padding:14px;"><button class="ios-btn ios-btn-blue" onclick="loadMoreDirLeads()">Show ${Math.min(48, list.length - shown.length)} More</button></div>` : ""}
     `;
   }
 }
